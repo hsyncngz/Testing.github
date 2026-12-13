@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Canlı TV - Akıllı IPTV Oynatıcı</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- HLS.js (M3U8 Canlı Yayın Desteği) -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome İkonlar -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        darkbg: '#0b0f19',
+                        cardbg: '#131926',
+                        accent: '#3b82f6',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Özel Kaydırma Çubuğu */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.5);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(59, 130, 246, 0.8);
+        }
+
+        /* Dokunmatik alanlarda istem dışı sayfa yenileme ve seçimi engelleme */
+        .no-select {
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        /* Tam Ekran Kapsayıcı Stilleri (Hem Native Hem Mobil CSS Fallback) */
+        .player-fullscreen {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            height: 100dvh !important;
+            z-index: 9999 !important;
+            background-color: #000 !important;
+            border-radius: 0 !important;
+            margin: 0 !important;
+            max-width: none !important;
+        }
+
+        /* Tam ekran modunda sağ/sol dokunmatik jest yüzeyi */
+        .touch-gesture-zone {
+            touch-action: none;
+        }
+
+        /* Yumuşak geçişler */
+        .overlay-transition {
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        /* Gizli kontroller */
+        .controls-hidden {
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+
+        .drawer-hidden {
+            opacity: 0 !important;
+            transform: translateX(-100%) !important;
+            pointer-events: none !important;
+        }
+    </style>
+</head>
+<body class="bg-darkbg text-slate-100 font-sans antialiased min-h-screen flex flex-col overflow-x-hidden">
+
+    <!-- Üst Gezinme Çubuğu -->
+    <header id="mainHeader" class="bg-cardbg/90 backdrop-blur-md border-b border-slate-800/80 sticky top-0 z-40 px-4 py-3">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Logo ve Başlık -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                    <i class="fa-solid fa-tv text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                        Canlı TV
+                        <span id="liveBadge" class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 border border-red-500/30 font-semibold">CANLI</span>
+                    </h1>
+                    <p id="playlistStatusText" class="text-xs text-slate-400">Liste yükleniyor...</p>
+                </div>
+            </div>
+
+            <!-- Sağ Araçlar -->
+            <div class="flex items-center gap-2">
+                <button id="resetToDefaultBtn" title="Kullanıcı listesini sil ve gömülü varsayılan listeye dön" class="hidden p-2.5 rounded-xl bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/40 text-amber-300 transition active:scale-95 items-center gap-2 text-xs font-semibold">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>Varsayılana Dön</span>
+                </button>
+                <button id="openCustomM3uModalBtn" title="Özel M3U Ekle / Yapıştır" class="p-2.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/35 border border-blue-500/40 text-blue-300 transition active:scale-95 flex items-center gap-2 text-xs font-medium">
+                    <i class="fa-solid fa-file-import"></i>
+                    <span>Liste Yükle</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Ana İçerik Alanı -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 flex flex-col lg:flex-row gap-5">
+        
+        <!-- Sol / Üst Bölüm: Video Oynatıcı Kartı -->
+        <section class="w-full lg:w-2/3 flex flex-col gap-3">
+            <!-- Video Oynatıcı Kapsayıcı (Tam Ekran Hedefi) -->
+            <div id="playerContainer" class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl border border-slate-800/90 group no-select">
+                
+                <!-- Parlaklık Katmanı (Sol taraftan yukarı/aşağı kaydırma ile kontrol edilir) -->
+                <div id="brightnessOverlay" class="absolute inset-0 bg-black pointer-events-none z-10 transition-opacity duration-75" style="opacity: 0;"></div>
+
+                <!-- HTML5 Video Elementi -->
+                <video id="videoPlayer" class="w-full h-full object-contain bg-black" playsinline webkit-playsinline autoplay></video>
+
+                <!-- Dokunmatik Hareket ve Tıklama Alanı -->
+                <div id="gestureSurface" class="absolute inset-0 z-20 touch-gesture-zone cursor-pointer"></div>
+
+                <!-- Yükleniyor Göstergesi -->
+                <div id="videoSpinner" class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/60 backdrop-blur-xs pointer-events-none hidden">
+                    <div class="w-12 h-12 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin mb-3"></div>
+                    <p class="text-sm font-medium text-white tracking-wide">Yayın Bağlanıyor...</p>
+                </div>
+
+                <!-- Hata Mesajı Katmanı -->
+                <div id="videoErrorOverlay" class="absolute inset-0 z-25 flex flex-col items-center justify-center bg-slate-950/90 p-6 text-center hidden">
+                    <div class="w-14 h-14 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center mb-3 text-2xl">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <h3 class="text-base font-semibold text-white mb-1">Yayın Açılamadı</h3>
+                    <p id="videoErrorDetail" class="text-xs text-slate-400 max-w-md mb-4">Bu kanal şu anda çevrimdışı olabilir veya tarayıcı güvenlik (CORS/HTTP) kısıtlamasına takılmış olabilir.</p>
+                    <button id="retryStreamBtn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition">
+                        <i class="fa-solid fa-rotate-right mr-1.5"></i>Tekrar Dene
+                    </button>
+                </div>
+
+                <!-- OSD Göstergesi: Ses (Sağ Taraf Kaydırma) & Parlaklık (Sol Taraf Kaydırma) -->
+                <div id="osdIndicator" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 bg-slate-900/85 backdrop-blur-md border border-slate-700/70 px-5 py-4 rounded-2xl flex flex-col items-center gap-2 pointer-events-none opacity-0 transition-opacity duration-150 shadow-2xl min-w-[130px]">
+                    <i id="osdIcon" class="fa-solid fa-volume-high text-2xl text-blue-400"></i>
+                    <span id="osdLabel" class="text-xs font-medium text-slate-300">Ses</span>
+                    <div class="w-24 h-1.5 bg-slate-700 rounded-full overflow-hidden">
+                        <div id="osdBar" class="h-full bg-blue-500 rounded-full transition-all duration-75" style="width: 100%;"></div>
+                    </div>
+                    <span id="osdValue" class="text-sm font-bold text-white">100%</span>
+                </div>
+
+                <!-- TAM EKRAN SOL HIZLI KANAL LİSTESİ (Ekran genişliğinin yarısını geçmez: max-w-[46vw]) -->
+                <aside id="fullscreenChannelDrawer" class="overlay-transition drawer-hidden absolute top-0 left-0 bottom-0 z-30 w-[45vw] max-w-[300px] bg-slate-950/88 backdrop-blur-md border-r border-slate-800/80 flex flex-col shadow-2xl">
+                    <div class="p-3 border-b border-slate-800/80 flex items-center justify-between gap-2 shrink-0">
+                        <span class="text-xs font-bold text-white truncate flex items-center gap-1.5">
+                            <i class="fa-solid fa-list-ul text-blue-400"></i> Kanallar
+                        </span>
+                        <span id="fsChannelCount" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-medium">0</span>
+                    </div>
+                    <div id="fsChannelList" class="flex-1 overflow-y-auto p-1.5 space-y-1">
+                        <!-- JavaScript ile doldurulacak -->
+                    </div>
+                </aside>
+
+                <!-- Üst Oynatıcı Başlığı (Tam ekranda dokununca görünür/gizlenir) -->
+                <div id="playerTopBar" class="overlay-transition absolute top-0 left-0 right-0 z-30 bg-gradient-to-b from-black/85 via-black/40 to-transparent p-3 sm:p-4 flex items-center justify-between gap-3 pointer-events-auto">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <img id="overlayChannelLogo" src="" alt="" class="w-8 h-8 rounded-lg object-contain bg-slate-900/90 p-1 border border-slate-700/60 hidden">
+                        <div id="overlayChannelFallback" class="w-8 h-8 rounded-lg bg-blue-600/30 border border-blue-500/40 flex items-center justify-center text-xs font-bold text-blue-300 shrink-0">TV</div>
+                        <div class="min-w-0">
+                            <h2 id="overlayChannelTitle" class="text-sm sm:text-base font-semibold text-white truncate">Kanal Seçilmedi</h2>
+                            <p id="overlayChannelGroup" class="text-[11px] text-slate-300 truncate">Canlı Yayın</p>
+                        </div>
+                    </div>
+                    <!-- Tam Ekrandan Çıkış Butonu (Sadece tam ekranda görünür) -->
+                    <button id="exitFsTopBtn" class="hidden p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white backdrop-blur-xs transition active:scale-95" title="Tam Ekrandan Çık">
+                        <i class="fa-solid fa-compress text-base"></i>
+                    </button>
+                </div>
+
+                <!-- Alt Oynatıcı Kontrolleri ve Kaydırma Barı (Dokununca görünür/gizlenir) -->
+                <div id="playerBottomControls" class="overlay-transition absolute bottom-0 left-0 right-0 z-30 bg-gradient-to-t from-black/90 via-black/60 to-transparent pt-8 pb-3 px-3 sm:px-4 flex flex-col gap-2 pointer-events-auto">
+                    
+                    <!-- Zaman / Akış Kaydırma Barı -->
+                    <div class="flex items-center gap-2.5">
+                        <span id="currentTimeText" class="text-[11px] font-mono text-slate-300 w-10 text-right">CANLI</span>
+                        <input id="seekBar" type="range" min="0" max="100" value="100" class="flex-1 h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                        <span id="durationText" class="text-[11px] font-mono text-red-400 font-semibold">● HD</span>
+                    </div>
+
+                    <!-- Kontrol Düğmeleri Satırı -->
+                    <div class="flex items-center justify-between gap-2">
+                        <!-- Sol Kontroller: Önceki, Oynat/Duraklat, Sonraki, Ses -->
+                        <div class="flex items-center gap-1.5 sm:gap-2.5">
+                            <button id="prevChannelBtn" class="p-2 rounded-lg hover:bg-white/15 text-white transition active:scale-90" title="Önceki Kanal">
+                                <i class="fa-solid fa-backward-step text-sm sm:text-base"></i>
+                            </button>
+                            <button id="playPauseBtn" class="w-9 h-9 rounded-xl bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center transition active:scale-90 shadow-lg shadow-blue-600/30" title="Oynat / Duraklat">
+                                <i id="playPauseIcon" class="fa-solid fa-play text-sm"></i>
+                            </button>
+                            <button id="nextChannelBtn" class="p-2 rounded-lg hover:bg-white/15 text-white transition active:scale-90" title="Sonraki Kanal">
+                                <i class="fa-solid fa-forward-step text-sm sm:text-base"></i>
+                            </button>
+
+                            <!-- Ses Kontrolü -->
+                            <div class="flex items-center gap-1.5 ml-1">
+                                <button id="muteBtn" class="p-2 rounded-lg hover:bg-white/15 text-white transition" title="Sesi Kapat / Aç">
+                                    <i id="volumeIcon" class="fa-solid fa-volume-high text-sm"></i>
+                                </button>
+                                <input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="1" class="hidden sm:block w-20 h-1 bg-slate-600 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                            </div>
+                        </div>
+
+                        <!-- Sağ Kontroller: Hızlı Liste (Tam Ekranda), Parlaklık Sıfırla, Tam Ekran -->
+                        <div class="flex items-center gap-1.5 sm:gap-2">
+                            <button id="toggleFsDrawerBtn" class="hidden px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium items-center gap-1.5 transition" title="Kanal Listesi">
+                                <i class="fa-solid fa-bars-staggered text-blue-400"></i>
+                                <span>Kanallar</span>
+                            </button>
+                            <button id="resetBrightnessBtn" class="hidden p-2 rounded-lg hover:bg-white/15 text-slate-300 text-xs transition" title="Parlaklığı Sıfırla">
+                                <i class="fa-solid fa-sun"></i>
+                            </button>
+                            <button id="fullscreenBtn" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold flex items-center gap-1.5 transition active:scale-95" title="Tam Ekran">
+                                <i id="fullscreenIcon" class="fa-solid fa-expand"></i>
+                                <span id="fullscreenBtnText" class="hidden sm:inline">Tam Ekran</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aktif Kanal Bilgi Kartı & Mobil İpucu -->
+            <div class="bg-cardbg rounded-2xl p-4 border border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div id="infoCardLogoWrap" class="w-12 h-12 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center shrink-0 overflow-hidden p-1.5">
+                        <i class="fa-solid fa-tv text-slate-500 text-xl"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h2 id="infoCardTitle" class="text-base font-bold text-white truncate">Kanal Bekleniyor...</h2>
+                            <span id="infoCardCategory" class="text-[11px] px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-400 border border-blue-500/20 font-medium shrink-0">Genel</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">
+                            <i class="fa-solid fa-hand-pointer text-blue-400 mr-1"></i>
+                            Tam ekranda: <strong>Sağda</strong> yukarı/aşağı ses, <strong>Solda</strong> yukarı/aşağı parlaklık, <strong>Dokununca</strong> kontroller ve hızlı kanal listesi açılır.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sağ / Alt Bölüm: Kanal Listesi ve Filtreler -->
+        <aside class="w-full lg:w-1/3 bg-cardbg rounded-2xl border border-slate-800/80 flex flex-col h-[560px] lg:h-[calc(100vh-120px)] overflow-hidden shadow-xl">
+            
+            <!-- Arama ve Kategori Filtresi -->
+            <div class="p-3.5 border-b border-slate-800/80 space-y-2.5 shrink-0">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input id="searchInput" type="text" placeholder="Kanal Ara..." class="w-full bg-slate-900/90 border border-slate-700/80 focus:border-blue-500 rounded-xl pl-9 pr-8 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition">
+                    <button id="clearSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+
+                <!-- Kategori Hapları (Yatay Kaydırılabilir) -->
+                <div id="categoryTabs" class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                    <button data-category="ALL" class="category-chip active px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white shrink-0 transition">
+                        Tümü
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kanal Sayısı Bilgisi -->
+            <div class="px-4 py-2 bg-slate-900/40 border-b border-slate-800/60 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
+                <span id="filteredCountLabel">0 kanal listeleniyor</span>
+                <span id="sourceBadge" class="text-emerald-400 font-medium">Varsayılan Liste</span>
+            </div>
+
+            <!-- Kaydırılabilir Kanal Listesi -->
+            <div id="channelListContainer" class="flex-1 overflow-y-auto p-2.5 space-y-1.5">
+                <!-- Yükleme İskeleti -->
+                <div id="listLoadingState" class="flex flex-col items-center justify-center h-full text-center p-6">
+                    <div class="w-10 h-10 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin mb-3"></div>
+                    <p class="text-sm font-medium text-slate-300">TV Kanalları Yükleniyor...</p>
+                    <p class="text-xs text-slate-500 mt-1">Kanal listesi ve logolar ayrıştırılıyor</p>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Özel M3U Yapıştırma / Yükleme Modalı -->
+    <div id="customM3uModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+        <div class="bg-cardbg border border-slate-700/80 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-link text-blue-400"></i> M3U Liste Kaynağı
+                </h3>
+                <button id="closeModalBtn" class="text-slate-400 hover:text-white p-1.5 rounded-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">M3U URL Adresi</label>
+                    <div class="flex gap-2">
+                        <input id="customM3uUrlInput" type="url" value="https://tinyurl.com/ByteFixRepairs2026" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-blue-500">
+                        <button id="loadUrlBtn" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition shrink-0">
+                            Getir
+                        </button>
+                    </div>
+                </div>
+
+                <div class="relative flex py-1 items-center">
+                    <div class="flex-grow border-t border-slate-800"></div>
+                    <span class="flex-shrink mx-3 text-[11px] text-slate-500 uppercase">veya M3U içeriğini yapıştır / dosya seç</span>
+                    <div class="flex-grow border-t border-slate-800"></div>
+                </div>
+
+                <div>
+                    <textarea id="customM3uTextInput" rows="5" placeholder="#EXTM3U&#10;#EXTINF:-1 tvg-logo=&quot;...&quot; group-title=&quot;Ulusal&quot;,TRT 1&#10;https://..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs font-mono text-slate-200 outline-none focus:border-blue-500"></textarea>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <label class="cursor-pointer px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-medium transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-folder-open text-blue-400"></i>
+                        <span>.m3u Dosyası Seç</span>
+                        <input id="m3uFileInput" type="file" accept=".m3u,.m3u8,.txt" class="hidden">
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <button id="modalResetDefaultBtn" class="px-3 py-2 rounded-xl bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/40 text-amber-300 text-xs font-semibold transition">
+                            Varsayılana Dön
+                        </button>
+                        <button id="parseTextBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+                            Listeyi Uygula
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bildirim Toast Mesajı -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 bg-slate-900 border border-slate-700 text-white px-4 py-3 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2.5 translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <i id="toastIcon" class="fa-solid fa-circle-info text-blue-400 text-sm"></i>
+        <span id="toastMessage">Bildirim</span>
+    </div>
+
+    <script>
+        /**
+         * Canlı TV (IPTV) Web Uygulaması
+         * - Gömülü Varsayılan M3U Kanal Listesi (Çevrimdışı / Anında Açılış)
+         * - Kullanıcı Özel M3U Yükleme (Dosya, Metin veya URL) ve localStorage Kalıcılığı
+         * - "Varsayılana Dön" ile kullanıcı listesini devre dışı bırakıp gömülü listeye dönüş
+         * - Tam ekranda sağdan ses, soldan parlaklık ve dokununca sol hızlı kanal listesi
+         */
+
+        const CUSTOM_PLAYLIST_STORAGE_KEY = 'iptv_user_custom_m3u_v2';
+        const CUSTOM_PLAYLIST_SOURCE_KEY = 'iptv_user_custom_source_v2';
+
+        // Sayfanın İçine Gömülü Varsayılan M3U Listesi
+        const EMBEDDED_DEFAULT_M3U = `#EXTM3U url-tvg="https://epgshare01.online/epgshare01/epg_ripper_TR1.xml.gz"
+#EXTINF:-1 tvg-id="TRT.1.HD.tr" tvg-logo="http://assets.tvcdn.net/1045ea2f-2453-451d-a55f-ba17539641dd.png" group-title="Ulusal",TRT 1
+https://trt.daioncdn.net/trt-1/master.m3u8?app=web
+#EXTINF:-1 tvg-id="ATV.HD.tr" tvg-logo="http://assets.tvcdn.net/89a47b4b-5d20-4248-9f4c-a3d2756072dd.png" group-title="Ulusal",ATV
+https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_1080p.m3u8
+#EXTINF:-1 tvg-id="SHOW.TV.HD.tr" tvg-logo="http://assets.tvcdn.net/9d873881-bb5e-40f0-88db-8c47aa215e5a.png" group-title="Ulusal",Show TV
+https://ciner.daioncdn.net/showtv/showtv.m3u8?ce=3&app=4bc856ef-4c68-4a94-bc87-37dfaaa66558
+#EXTINF:-1 tvg-id="STAR.TV.HD.tr" tvg-logo="http://assets.tvcdn.net/0c5204fb-e613-4084-b300-8cdcc46309f9.png" group-title="Ulusal",Star TV
+http://dygvideo.dygdigital.com/live/hls/startv4puhu?m3u8
+#EXTINF:-1 tvg-id="KANAL.D.HD.tr" tvg-logo="http://assets.tvcdn.net/a06096dc-fd5e-4103-bfb4-83e612df23ec.png" group-title="Ulusal",Kanal D
+http://live.duhnet.tv/S2/HLS_LIVE/kanalddainp/playlist.m3u8
+#EXTINF:-1 tvg-id="FOX.HD.tr" tvg-logo="http://assets.tvcdn.net/80eb8816-1855-41f5-9002-7a05cc93fe4f.png" group-title="Ulusal",Now TV
+https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv.m3u8
+#EXTINF:-1 tvg-id="TV8.HD.tr" tvg-logo="http://assets.tvcdn.net/f91342d2-bcae-4ee0-a6f8-76a8d32b891b.png" group-title="Ulusal",TV8
+https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788
+#EXTINF:-1 tvg-id="TV8.5.HD.tr"tvg-logo="https://i.ibb.co/dgj3MTh/tv85.png" group-title="Ulusal,TV8 5
+https://tv8.daioncdn.net/tv8bucuk/tv8bucuk.m3u8?app=tv8bucuk_web
+#EXTINF:-1 tvg-id="KANAL.7.HD.tr" tvg-logo="http://assets.tvcdn.net/1125734c-3525-4390-b8ed-c50380c70e4d.png" group-title="Ulusal",Kanal 7
+https://kanal7-live.daioncdn.net/kanal7/kanal7.m3u8
+#EXTINF:-1 tvg-id="FlashHaber.tr" tvg-logo="https://i.ibb.co/F5FcvbZ/flash4ok.png",FLASH HABER
+https://flashhaber-live.ercdn.net/flashhaber/flashhaber.m3u8
+#EXTINF:-1 tvg-id="A2.HD.tr" tvg-logo="http://assets.tvcdn.net/9db055df-4bc8-4a68-b0fd-766a5a3113bc.png" group-title="Eglence",A2
+https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/a2tv/a2tv.m3u8
+#EXTINF:-1 tvg-id="TEVE2.HD.tr" tvg-logo="http://assets.tvcdn.net/4cad68c0-fa2c-4b84-a1c2-1f0704eca7a4.png" group-title="Eglence",TEVE2
+http://live.duhnet.tv/S2/HLS_LIVE/teve2np/playlist.m3u8
+#EXTINF:-1 tvg-id="DMAX.HD.tr" tvg-logo="http://assets.tvcdn.net/32da9e04-0514-4e3c-b8e1-854f1fc175ed.png" group-title="Eglence",DMAX
+http://dygvideo.dygdigital.com/live/hls/dmaxdai?m3u8
+#EXTINF:-1 tvg-id="TLC.HD.tr" tvg-logo="http://assets.tvcdn.net/9871d781-b961-45cc-a287-c304f02bef1d.png" group-title="Eglence",TLC
+http://dygvideo.dygdigital.com/live/hls/tlctvdai?m3u8
+#EXTINF:-1 tvg-id="TRT.TÜRK.tr" tvg-logo="http://assets.tvcdn.net/fbaaa75c-0a2d-4ed6-b498-d32a59ddb899.png" group-title="Ulusal ",TRT Turk
+https://tv-trtturk.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="TRT.HABER.tr" tvg-logo="http://assets.tvcdn.net/ecbd3154-e8e7-44d7-bcbd-a9bcac9df4de.png" group-title="Haber",TRT Haber
+https://tv-trthaber.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="TGRT.HABER.tr" tvg-logo="https://i.imgur.com/PrxwKDw.png" group-title="Haber",TGRT Haber
+https://canli.tgrthaber.com/tgrt.m3u8
+#EXTINF:-1 tvg-id="BEYAZ.TV.HD.tr" tvg-logo="http://assets.tvcdn.net/60d7aaf4-817b-46be-bbab-68f8b30de8fb.png" group-title="Haber",Beyaz TV
+https://beyaztv-live.daioncdn.net/beyaztv/beyaztv.m3u8
+#EXTINF:-1 tvg-id="HABERTÜRK.tr" tvg-logo="http://assets.tvcdn.net/9fbfa842-0fff-488a-aab7-d534dbbfe8a9.png" group-title="Haber",Haberturk
+https://tv.ensonhaber.com/haberturk/haberturk.m3u8
+#EXTINF:-1 tvg-id="HaberGlobal.tr" tvg-logo="http://assets.tvcdn.net/d7e11245-3318-4cfd-bd1c-bdbb03d4c76a.png" group-title="Haber",Haber Global
+https://tv.ensonhaber.com/haberglobal/haberglobal.m3u8
+#EXTINF:-1 tvg-id="HalkTV.tr" tvg-logo="http://assets.tvcdn.net/f0bcd016-8730-4700-9156-d6b678f8e554.png" group-title="Haber",Halk TV
+https://halktv-live.daioncdn.net/halktv/halktv.m3u8
+#EXTINF:-1 tvg-id="NTV.HD.tr" tvg-logo="http://assets.tvcdn.net/b2aa3114-53bd-4ff5-81ed-af75a28e651f.png" group-title="Haber",NTV
+http://dygvideo.dygdigital.com/live/hls/ntv4puhu?m3u8
+#EXTINF:-1 tvg-id="ÜLKE.TV.HD.tr" tvg-logo="https://i.imgur.com/wdWR7Qk.png" group-title="Haber",ULKE TV
+https://livetv.radyotvonline.net/kanal7live/ulketv/playlist.m3u8
+#EXTINF:-1 tvg-id="24.TV.HD.tr" tvg-logo="http://assets.tvcdn.net/49267a8f-6313-43f9-bab4-9d5f109bad1b.png" group-title="Haber",24 TV
+https://tv.ensonhaber.com/tv24/tv24.m3u8
+#EXTINF:-1 tvg-id="360.HD.tr" tvg-logo="http://assets.tvcdn.net/e1c3f150-4f79-4ac4-a893-4cc1144eb2d5.png" group-title="Haber",360 TV
+https://turkmedya-live.ercdn.net/tv360/tv360.m3u8
+#EXTINF:-1 tvg-id="TVNET.HD.tr" tvg-logo="http://assets.tvcdn.net/542d8afd-1bf7-44bd-8dfe-0b8e9ea2d3ec.png" group-title="Haber",TVNET
+https://tvnet-live.lg.mncdn.com/tvnet/tvnet/playlist.m3u8
+#EXTINF:-1 tvg-id="CNBC-E.tr" tvg-logo="https://i.ibb.co/kcpSwmK/cnbce.png" group-title="Haber",CNBC-E
+https://hnpsechtsc.turknet.ercdn.net/xpnvudnlsv/cnbc-e/cnbc-e.m3u8
+#EXTINF:-1 tvg-id="EkolHaber.tr" tvg-logo="https://i.ibb.co/Ln92Dj2/Ekoltv.png" group-title="Haber",Ekol Haber
+https://ekoltv-live.ercdn.net/ekoltv/ekoltv.m3u8
+#EXTINF:-1 tvg-id="BENGÜ.TÜRK.tr" tvg-logo="http://assets.tvcdn.net/a8fd43de-872a-4e58-9f07-ff22d21a6c24.png" group-title="Haber",Benguturk TV
+https://tv.ensonhaber.com/benguturk/benguturk.m3u8
+#EXTINF:-1 tvg-id="TBMM.tr" tvg-logo="http://assets.tvcdn.net/370c4e6f-8d30-400c-b298-c6a37b19e5dd.png" group-title="Haber",TBMM TV
+https://meclistv-live.ercdn.net/meclistv/meclistv.m3u8
+#EXTINF:-1 tvg-id="DHA.tr" tvg-logo="http://assets.tvcdn.net/773ca7a4-b658-4d6d-8836-e13e582c4229.png" group-title="Haber",DHA Canli
+https://603c568fccdf5.streamlock.net/live/dhaweb1_C5efC/playlist.m3u8
+#EXTINF:-1 tvg-id="BLOOMBERG.HT.HD.tr" tvg-logo="http://assets.tvcdn.net/2a1808ad-733e-4223-a8b3-34be18ef21f9.png" group-title="Haber",Bloomberg HT
+https://ciner.daioncdn.net/bloomberght/bloomberght.m3u8
+#EXTINF:-1 tvg-id="GuneydoguTV.tr@SD" tvg-logo="https://i.imgur.com/JT5pp3Y.png" group-title="Haber",Guneydogu TV
+https://edge1.socialsmart.tv/gtv/bant1/playlist.m3u8
+#EXTINF:-1 tvg-id="ASTV.tr@SD" tvg-logo="https://asset.artidijitalmedya.com/image/188x188/channels/v1/logo_13.png" group-title="Haber",Bursa AS TV
+https://live.artidijitalmedya.com/artidijital_astv/astv/playlist.m3u8
+#EXTINF:-1 tvg-id="TurkHaberTV.tr@SD" tvg-logo="https://i.imgur.com/2AcRKdL.png" group-title="Haber",TürkHaber
+https://edge1.socialsmart.tv/turkhaber/bant1/playlist.m3u8
+#EXTINF:-1 tvg-id="LifeTV.tr@SD" tvg-logo="https://i.imgur.com/lWeJxm0.png" group-title="Haber",Life TV
+https://live.artidijitalmedya.com/artidijital_lifetv/lifetv/playlist.m3u8
+#EXTINF:-1 tvg-id="FinansTurkTV.tr@SD" tvg-logo="https://i.ibb.co/wBwmB1T/iY0osc7.png" group-title="Haber",Finans Turk TV
+https://yayin30.haber100.com/live/finansturk/playlist.m3u8
+#EXTINF:-1 tvg-id="Haber61TV.tr@SD" tvg-logo="https://i.imgur.com/2a2XUKl.png" group-title="Haber",Haber61 TV
+https://cdn-haber61tv.yayin.com.tr/haber61tv/smil:haber61tv.smil/index.m3u8
+#EXTINF:-1 tvg-id="KanalPlus.tr" tvg-logo="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTmKvcb3vDHPg6_2c-ELEPWT1jFaT0VJESoJZGEtqkanDb7IDxksVAN57Xj&s=10" group-title="Haber",Kanal Plus
+https://live.artidijitalmedya.com/artidijital_kanalplus/kanalplus/mpeg/playlist.m3u8
+#EXTINF:-1 tvg-id="TRT.BELGESEL.HD.tr" tvg-logo="http://assets.tvcdn.net/1da7293b-5598-4e00-a5f8-3bd327af9467.png" group-title="Belgesel",TRT Belgesel
+https://tv-trtbelgesel.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="GZT.tr@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/GZT_logo.svg/960px-GZT_logo.svg.png" group-title="Belgesel",GZT
+https://gzttv-live.lg.mncdn.com/gzttv/gzttv/playlist.m3u8
+#EXTINF:-1 tvg-id="TRT2.tr" tvg-logo="http://assets.tvcdn.net/7bab6062-acec-4452-a419-345ab95f24e9.png" group-title="Eglence",TRT 2
+https://tv-trt2.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="TRT.AVAZ.HD.tr" tvg-logo="http://assets.tvcdn.net/53dd1d5f-aa72-4bea-91d0-8c2d00783367.png" group-title="Eglence",TRT Avaz
+https://tv-trtavaz.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="Cine1.tr" tvg-logo="https://www.lyngsat.com/logo/tv/cc/cine-1-tr.png" group-title="Eglence",Cine 1 TV
+http://canliyayin.cine1.com.tr/memfs/cbaef080-a742-4644-9e9e-2b9f6a5103c3.m3u8
+#EXTINF:-1 tvg-id="Ciftci.tr" tvg-logo="https://i.imgur.com/CLzP4vL.png" group-title="Eglence",Ciftci TV
+https://live.artidijitalmedya.com/artidijital_ciftcitv/ciftcitv/playlist.m3u8
+#EXTINF:-1 tvg-id="TIVI6.tr" tvg-logo="https://i.imgur.com/Mbi0jbz.png" group-title="Eglence",Tivi 6
+https://live.artidijitalmedya.com/artidijital_tivi6/tivi6/playlist.m3u8
+#EXTINF:-1 tvg-id="MELTEM.tr" tvg-logo="https://i.imgur.com/C3m6w5S.png" group-title="Eglence",Meltem TV
+https://vhxyrsly.rocketcdn.com/meltemtv/playlist.m3u8
+#EXTINF:-1 tvg-id="BricveSatrancTV.tr@SD" tvg-logo="https://i.imgur.com/TXDV1ty.png" group-title="Eglence",Bric ve Satranc TV
+http://139.162.182.79/live/test/index.m3u8
+#EXTINF:-1 tvg-id="TempoTV.tr@SD" tvg-logo="https://i.imgur.com/tZpx32y.png" group-title="Eglence",Tempo TV
+https://live.artidijitalmedya.com/artidijital_tempotv/tempotv/playlist.m3u8
+#EXTINF:-1 tvg-id="RizeTurk.tr" tvg-logo="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSslo-WVC36wAus945f-OJIAb0_xnH1H70lhSTMtEGvVGpqeUMzjpfadUmv&s=10" group-title="Eglence",Rize Turk
+https://yayin.rizeturk.com:3777/hybrid/play.m3u8
+#EXTINF:-1 tvg-id="Vuslat.tr" tvg-logo="https://vuslattv.com.tr/uploads/logo/logo_66bdb4352c7ab7-60769650.png" group-title="Eglence",Vuslat TV
+https://live.artidijitalmedya.com/artidijital_vuslattv/vuslattv/playlist.m3u8
+#EXTINF:-1 tvg-id="tabii TV.tr" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Tabii_logo.svg/1024px-Tabii_logo.svg.png" group-title="Film",Tabii TV
+https://ceokzokgtd.erbvr.com/tabiitv/tabiitv_1080p.m3u8?sid=IUlyczhCBES7nvvwJSIycw&bvr_flags=10&bvr_ch=tabiitv&bvr_bw=2800000
+#EXTINF:-1 tvg-id="Film Screen.tr" tvg-logo="https://feo.kablowebtv.com/resize/168A635D265A4328C2883FB4CD8FF/0/0/Vod/HLS/7d58e86c-d38e-4ef5-8ee0-fda0a7e65914.png" group-title="Film", Film Screen HD
+https://edge-e3.evrideo.tv/f2dcbecf-5af0-47db-a82e-032112050a23_1000027346_HLS/manifest.m3u8
+#EXTINF:-1 tvg-id="GrandCinema.tr@SD" tvg-logo="" group-title="Film",Cinex TV
+https://gcinemahls.wns.live/hls/stream.m3u8
+#EXTINF:-1 tvg-id="Dizi.tr" tvg-logo="https://upload.wikimedia.org/wikipedia/tr/d/d5/Dizi_TV_logosu.jpg?utm_source=tr.wikipedia.org&utm_campaign=index&utm_content=original" group-title="Film",Dizi TV
+https://playlist.fasttvcdn.com/pl/rfrk9821hdy9dayo8wfyha/dizi-tv/playlist/0.m3u8
+#EXTINF:-1 tvg-id="Isvicre.tr" tvg-logo="https://isvicretv.com/upload/tema/20150623__1150018573.jpg" group-title="Film",Isvicre TV
+https://i41.ozelip.com:3269/hybrid/play.m3u8
+#EXTINF:-1 tvg-id="SDMSinema.tr" tvg-logo="https://e7.pngegg.com/pngimages/879/420/png-clipart-film-video-production-television-graphy-cine-miscellaneous-label-thumbnail.png" group-title="Film",SDM Sinema
+https://host.onlineradyotv.net:8081/sdmtv/tracks-v1a1/mono.m3u8
+#EXTINF:-1 tvg-id="LuysTV.tr@SD" tvg-logo="https://i.imgur.com/9EruWIQ.png" group-title="Kultur",Luys TV
+https://b01c02nl.mediatriple.net/videoonlylive/mtpayqrfkgirxelive/broadcast_5e91c5ac96898.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="KanalUrfa.tr" tvg-logo="https://play-lh.googleusercontent.com/YR8vzJ2gDGS7UAKH8EJ6W2Uhoaufn_LZU59z8EniwXMtUg_X9yZupy8gf44ODA2y0B1yNWL-srLnk8X7Nvi5gg" group-title="Kultur",Kanal Urfa
+https://edge1.socialsmart.tv/kanalurfa/bant1/playlist.m3u8
+#EXTINF:-1 tvg-id="Metropol.tr" tvg-logo="https://yt3.googleusercontent.com/a9TYla47MLvia2rJRklUjSq_bjsa3O-Pck4j63QqdvIpsYSwYGlZGv2YZjTDkcyB-NI8j_h-=s900-c-k-c0x00ffffff-no-rj" group-title="Kultur",Metropol TV
+https://edge1.socialsmart.tv/metropoltv/smil/metropoltv/bant1/chunks.m3u8?app=supersatforum
+#EXTINF:-1 tvg-id="UrFanatik.tr" tvg-logo="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRChDRMrlrOd1wzKY8yfYi6zxKF9aQUOK1U73hP6dybGw&s=10" group-title="Kultur",UrFanatik TV
+https://live.artidijitalmedya.com/artidijital_urfanatiktv/urfanatiktv/playlist.m3u8
+#EXTINF:-1 tvg-id="EdessaTV.tr@SD" tvg-logo="https://i.imgur.com/rhU6j9I.png" group-title="Egitim",Edessa TV
+https://canli.edessatv.com/hls/stream.m3u8
+#EXTINF:-1 tvg-id="FortunaTV.tr@SD" tvg-logo="https://i.imgur.com/ZbUSlOC.png" group-title="Yasam Tarzi",Fortuna TV
+https://edge1.socialsmart.tv/ftvturk/bant1/playlist.m3u8
+#EXTINF:-1 tvg-id="SercemTV.tr@HD" tvg-logo="https://sercemtv.com.tr/sercemlogo.jpg" group-title="Genel",Sercem TV
+https://canli.sercemtv.com.tr/hls/0/stream.m3u8
+#EXTINF:-1 tvg-id="AksuTV.tr@SD" tvg-logo="https://i.imgur.com/mgDCKiy.png" group-title="Genel",Aksu TV
+https://live.artidijitalmedya.com/artidijital_aksutv/aksutv/playlist.m3u8
+#EXTINF:-1 tvg-id="ERTV.tr@SD" tvg-logo="https://i.imgur.com/VDGEPrD.png" group-title="Genel",Er TV
+https://live.artidijitalmedya.com/artidijital_ertv_new/ertv/playlist.m3u8
+#EXTINF:-1 tvg-id="ESTV.tr@SD" tvg-logo="https://i.imgur.com/epAEBrp.png" group-title="Genel",ES TV 
+https://live.artidijitalmedya.com/artidijital_estv/estv/playlist.m3u8
+#EXTINF:-1 tvg-id="ETVKayseri.tr@SD" tvg-logo="https://yt3.googleusercontent.com/ytc/AIdro_msPtG6zfPKIJIIdvG4dehXLoVoXcHM2-2HL9YxsNYzGQ=s512-c-k-c0x00ffffff-no-rj" group-title="Genel",ETV Kayseri
+https://live.artidijitalmedya.com/artidijital_etv/etv/playlist.m3u8
+#EXTINF:-1 tvg-id="ETVManisa.tr@SD" tvg-logo="https://i.ibb.co/QKXtdkz/sOd3INg.png" group-title="Genel",ETV Manisa
+https://edge1.socialsmart.tv/manisaetv/bant1/playlist.m3u8
+#EXTINF:-1 tvg-id="ErzurumWebTV.tr@SD" tvg-logo="https://i.imgur.com/HF7N4Li.png" group-title="Genel",Erzurum Web TV
+https://win29.yayin.com.tr/erzurumwebtv/erzurumwebtv/iptvdelisi.m3u8
+#EXTINF:-1 tvg-id="HunatTV.tr@SD" tvg-logo="https://i.imgur.com/NrxHGnb.png" group-title="Genel",Hunat TV
+https://live.artidijitalmedya.com/artidijital_hunattv/hunattv/playlist.m3u8
+#EXTINF:-1 tvg-id="IcelTV.tr@SD" tvg-logo="https://i.imgur.com/CGwImKv.png" group-title="Genel",Icel TV
+https://edge1.socialsmart.tv/iceltv/bant1/playlist.m3u8
+#EXTINF:-1 tvg-id="IlkeTV.tr@HD" tvg-logo="https://ilketv.com.tr/wp-content/uploads/2024/06/logo.png" group-title="Genel",Ilke TV
+https://stream.ilketv.com.tr/hls/ilkecanli.m3u8
+#EXTINF:-1 tvg-id="Kanal3.tr@SD" tvg-logo="https://i.imgur.com/eXErSv0.png" group-title="Genel",Kanal 3
+https://live.artidijitalmedya.com/artidijital_kanal3/kanal3/playlist.m3u8
+#EXTINF:-1 tvg-id="Kanal12.tr@SD" tvg-logo="https://i.imgur.com/51xCkXG.png" group-title="Genel",Kanal 12
+https://live.artidijitalmedya.com/artidijital_kanal12/kanal12/playlist.m3u8
+#EXTINF:-1 tvg-id="Kanal15.tr@SD" tvg-logo="https://i.imgur.com/wb1Cdc9.png" group-title="Genel",Kanal 15
+https://live.artidijitalmedya.com/artidijital_kanal15/kanal15/playlist.m3u8
+#EXTINF:-1 tvg-id="Kanal23.tr@SD" tvg-logo="https://i.imgur.com/3br8RCq.png" group-title="Genel",Kanal 23
+https://live.artidijitalmedya.com/artidijital_kanal23/kanal23/playlist.m3u8
+#EXTINF:-1 tvg-id="Kanal26.tr@SD" tvg-logo="https://i.imgur.com/Mr7XPii.png" group-title="Genel",Kanal 26
+https://live.artidijitalmedya.com/artidijital_kanal26/kanal26/playlist.m3u8
+#EXTINF:-1 tvg-id="Kanal32.tr@SD" tvg-logo="" group-title="Genel",Kanal 32
+https://edge1.socialsmart.tv/kanal32/bant1/playlist.m3u8
+#EXTINF:-1 tvg-id="Kanal33.tr@SD" tvg-logo="https://i.imgur.com/5WYaoFZ.png" group-title="Genel",Kanal 33
+https://edge1.socialsmart.tv/kanal33/bant1/playlist.m3u8
+#EXTINF:-1 tvg-id="Kanal58.tr@SD" tvg-logo="https://i.imgur.com/Rgc66sv.png" group-title="Genel",KANAL 58
+https://live.artidijitalmedya.com/artidijital_kanal58/kanal58/playlist.m3u8
+#EXTINF:-1 tvg-id="KanalFirat.tr@SD" tvg-logo="https://i.imgur.com/3o8Rokp.png" group-title="Genel",Kanal Firat
+https://live.artidijitalmedya.com/artidijital_kanalfirat/kanalfirat/playlist.m3u8
+#EXTINF:-1 tvg-id="KanalV.tr@SD" tvg-logo="https://i.imgur.com/7RNjTno.png" group-title="Genel",Kanal V
+https://live.artidijitalmedya.com/artidijital_kanalv/kanalv/playlist.m3u8
+#EXTINF:-1 tvg-id="KayTV.tr@SD" tvg-logo="https://i.imgur.com/MymuDJ1.png" group-title="Genel",Kay TV
+https://live.artidijitalmedya.com/artidijital_kaytv/kaytv/playlist.m3u8
+#EXTINF:-1 tvg-id="KentTurk.tr@SD" tvg-logo="https://i.imgur.com/FQKPjsm.png" group-title="Genel",Kent Türk TV
+https://live.artidijitalmedya.com/artidijital_kentturktv/kentturktv/playlist.m3u8
+#EXTINF:-1 tvg-id="KocaeliTV.tr@SD" tvg-logo="https://i.imgur.com/LeTP4zq.png" group-title="Genel",Kocaeli TV
+https://edge.taksimbilisim.com/kocaelitv/bant1/playlist.m3u8
+#EXTINF:-1 tvg-id="KonyaOlayTV.tr@SD" tvg-logo="https://www.konyaolaytv.com/upload/tema/20230307__5154687762.jpg" group-title="Genel",Konya Olay TV
+https://live.artidijitalmedya.com/artidijital_konyaolaytv/konyaolaytv/playlist.m3u8
+#EXTINF:-1 tvg-id="LINETV.tr" tvg-logo="https://i.imgur.com/6GNp7f8.png" group-title="Genel",Line TV
+https://edge1.socialsmart.tv/linetv/bant1/playlist.m3u8
+#EXTINF:-1 tvg-id="MaviKaradenizTV.tr@SD" tvg-logo="https://i.imgur.com/wyWappU.png" group-title="Genel",Mavi Karadeniz MK TV
+https://live.artidijitalmedya.com/artidijital_mavikaradeniz/mavikaradeniz/playlist.m3u8
+#EXTINF:-1 tvg-id="MercanTV.tr@SD" tvg-logo="https://i.imgur.com/3CWV8bS.png" group-title="Genel",Mercan TV
+https://live.artidijitalmedya.com/artidijital_mercantv/mercantv/playlist.m3u8
+#EXTINF:-1 tvg-id="MTurkTV.tr@SD" tvg-logo="https://i.imgur.com/xj1gvrq.png" group-title="Genel",MTurk TV
+https://edge1.socialsmart.tv/muglaturk/bant1/playlist.m3u8
+#EXTINF:-1 tvg-id="TonTV.tr@SD" tvg-logo="https://i.imgur.com/f0Soeob.png" group-title="Genel",Ton TV
+https://live.artidijitalmedya.com/artidijital_tontv/tontv/playlist.m3u8
+#EXTINF:-1 tvg-id="TV1.tr@SD" tvg-logo="https://i.imgur.com/8CtrYVb.png" group-title="Genel",TV 1
+https://edge1.socialsmart.tv/tv1/bant1/playlist.m3u8
+#EXTINF:-1 tvg-id="TV4.tr@SD" tvg-logo="https://i.imgur.com/UpsQsbd.png" group-title="Genel",TV4
+https://turkmedya-live.ercdn.net/tv4/tv4.m3u8
+#EXTINF:-1 tvg-id="TV41.tr@SD" tvg-logo="https://i.imgur.com/6T472LM.png" group-title="Genel",TV 41
+https://live.artidijitalmedya.com/artidijital_tv41/tv41/playlist.m3u8
+#EXTINF:-1 tvg-id="TV42.tr@SD" tvg-logo="https://www.tv42.com.tr/logo.png" group-title="Genel",TV 42
+https://canli.tv42.com.tr/memfs/d936e417-c4bd-4d42-89a2-02f289892d1d.m3u8
+#EXTINF:-1 tvg-id="TV52.tr@SD" tvg-logo="https://i.imgur.com/k4R5CzO.png" group-title="Genel",TV 52
+https://edge1.socialsmart.tv/tv52/bant1/playlist.m3u8
+#EXTINF:-1 tvg-id="TV264.tr@SD" tvg-logo="https://i.imgur.com/tudXdOZ.png" group-title="Genel",TV 264
+https://b01c02nl.mediatriple.net/videoonlylive/mtdxkkitgbrckilive/broadcast_5ee244263fd6d.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="TVDen.tr@SD" tvg-logo="https://i.imgur.com/Uhg95Ze.png" group-title="Genel",TV Den
+http://canli.tvden.com.tr/hls/live.m3u8
+#EXTINF:-1 tvg-id="UrfaNatikTV.tr@SD" tvg-logo="https://i.imgur.com/8KO0uxn.png" group-title="Genel",Urfa Natik TV
+https://live.artidijitalmedya.com/artidijital_urfanatiktv/urfanatiktv/playlist.m3u8
+#EXTINF:-1 tvg-id="Van65TV.tr@SD" tvg-logo="https://van65tv.com/assets/images/logo/logo.png" group-title="Genel",Van 65 TV
+https://live.artidijitalmedya.com/artidijital_van65/van65/playlist.m3u8
+#EXTINF:-1 tvg-id="ATVAlanya.tr@SD" tvg-logo="https://i.imgur.com/bUwarR0.png" group-title="Genel",ATV Alanya
+https://cdn-alanyatv.yayin.com.tr/alanyatv/alanyatv/playlist.m3u8
+#EXTINF:-1 tvg-id="BirTV.tr@SD" tvg-logo="https://birtv.tv/assets/upload/637f83951df60.png" group-title="Genel",Bir TV
+https://edge.taksimbilisim.com/birtv/bant1/playlist.m3u8
+#EXTINF:-1 tvg-id="CayTV.tr@SD" tvg-logo="https://i.imgur.com/ndupxwu.png" group-title="Genel",Cay TV
+https://edge1.socialsmart.tv/caytv/bant1/playlist.m3u8
+#EXTINF:-1 tvg-id="SunRTV.tr@SD" tvg-logo="https://i.imgur.com/64tph9N.png" group-title="Genel",Sun RTV
+https://live.artidijitalmedya.com/artidijital_sunrtv/sunrtv/playlist.m3u8
+#EXTINF:-1 tvg-id="On4TV.tr@SD" tvg-logo="https://i.imgur.com/qGRa1KI.png" group-title="Genel",On4 TV
+https://edge1.socialsmart.tv/on4/bant1/playlist.m3u8
+#EXTINF:-1 tvg-id="DenizPostasiTV.tr@SD" tvg-logo="https://i.imgur.com/Mm8hdfx.png" group-title="Genel",Deniz Postası TV
+https://live.artidijitalmedya.com/artidijital_denizpostasi/denizpostasi/playlist.m3u8
+#EXTINF:-1 tvg-id="BRTV.tr@SD" tvg-logo="https://i.imgur.com/U3qlEAp.png" group-title="Genel",BRTV
+https://live.artidijitalmedya.com/artidijital_brtv/brtv/playlist.m3u8
+#EXTINF:-1 tvg-id="AlanyaPostaTV.tr@SD" tvg-logo="https://i.imgur.com/a3w9eFe.png" group-title="Genel",Alanya Posta TV
+https://api-tv3.yayin.com.tr/postatv/postatv/playlist.m3u8
+#EXTINF:-1 tvg-id="AltasTV.tr@SD" tvg-logo="https://i.imgur.com/XaJ7fp6.png" group-title="Genel",Altas TV
+https://edge1.socialsmart.tv/altastv/bant1/playlist.m3u8
+#EXTINF:-1 tvg-id="AnadoluNetTV.tr@SD" tvg-logo="https://www.anadolunettv.com/d/r/logo.png" group-title="Genel",Anadolu Net TV
+https://live.artidijitalmedya.com/artidijital_anadolunet/anadolunet/playlist.m3u8
+#EXTINF:-1 tvg-id="ArasTV.tr@SD" tvg-logo="https://i.imgur.com/JsDCyWG.png" group-title="Genel",ARAS TV
+http://1.rtmp.org/tv217/yayin.stream/playlist.m3u8
+#EXTINF:-1 tvg-id="AfroturkTV.tr@SD" tvg-logo="https://i.imgur.com/fWlLvRA.png" group-title="Genel",Afroturk TV
+https://edge.socialsmart.tv/naturaltv/bant1/playlist.m3u8
+#EXTINF:-1 tvg-id="OlayTurkTV.tr" tvg-logo="https://i.imgur.com/e9ca6gc.png" group-title="Genel",Olay Turk TV
+https://live.artidijitalmedya.com/artidijital_olayturk/olayturk/playlist.m3u8
+#EXTINF:-1 tvg-id="SAT7TURK.tr" tvg-logo="https://i.imgur.com/cKQIK4i.png" group-title="Genel",Sat 7 Turk
+https://live.artidijitalmedya.com/artidijital_sat7turk/sat7turk/playlist.m3u8
+#EXTINF:-1 tvg-id="TRTKurdi.tr@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/TRT_Kurd%C3%AE_logo.svg/960px-TRT_Kurd%C3%AE_logo.svg.png" group-title="Genel",TRT Kurdî
+https://tv-trtkurdi.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="SAUDI.QURAN.tr" tvg-logo="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQJCVPXXnt4LxrLpCI6sRKfYu0bZkjHUg1WkQ&s" group-title="Dini",Mekke TV Canli
+https://live.kwikmotion.com/sbrksaquranradiolive/srpksaquranradio/playlist.m3u8
+#EXTINF:-1 tvg-id="AL.SUNNAH.AL.NABAWIYAH.tr" tvg-logo="https://e7.pngegg.com/pngimages/758/259/png-clipart-medina-mecca-television-channel-streaming-media-others-miscellaneous-television.png" group-title="Dini",Medine TV
+https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/saudi_sunnah-avc1_600000=2-mp4a_145600_ara=3.m3u8
+#EXTINF:-1 tvg-id="DIYANET.tr" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Diyanet_TV_logo.svg/512px-Diyanet_TV_logo.svg.png" group-title="Dini",DIYANET TV
+https://eustr73.mediatriple.net/videoonlylive/mtikoimxnztxlive/broadcast_5e3bf95a47e07.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="DOST.tr" tvg-logo="https://dosttv.com/wp-content/uploads/2022/02/dost_logo.png" group-title="Dini",DOST TV
+https://dost.stream.emsal.im/tv/live.m3u8
+#EXTINF:-1 tvg-id="Semerkand.tr" tvg-logo="https://i.imgur.com/UVGGrQd.png" group-title="Dini",Semarkand TV
+https://b01c02nl.mediatriple.net/videoonlylive/mtisvwurbfcyslive/broadcast_58d915bd40efc.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="VavTV.tr@SD" tvg-logo="https://i.imgur.com/jw0gB8L.png" group-title="Dini",Vav TV
+https://playlist.fasttvcdn.com/pl/rfrk9821hdy9dayo8wfyha/kltr-sanat-tv/playlist.m3u8
+#EXTINF:-1 tvg-id="DiyarTV.tr@SD" tvg-logo="https://i.imgur.com/qWkHjRA.png" group-title="Dini",Ikra (Diyar) TV
+https://live.artidijitalmedya.com/artidijital_diyartv/diyartv/playlist.m3u8
+#EXTINF:-1 tvg-id="AlZahraTVTurkic.tr@SD" tvg-logo="https://i.imgur.com/QEHKGnG.png" group-title="Dini",Al-Zahra TV Turk
+https://live.al-zahratv.com/live/playlist.m3u8
+#EXTINF:-1 tvg-id="Rehber.tr" tvg-logo="https://i.imgur.com/fpkaw78.png" group-title="Dini",Rehber TV
+https://cdn4.yayin.com.tr/rehbertv/tracks-v1a1/mono.m3u8
+#EXTINF:-1 tvg-id="Lalegul.tr" tvg-logo="https://i.imgur.com/wwCysFs.png" group-title="Dini",Lalegul TV
+https://lbl.netmedya.net/hls/lalegultv.m3u8
+#EXTINF:-1 tvg-id="Mukabele.tr" tvg-logo="" group-title="Dini",Mukabele TV
+https://playlist.fasttvcdn.com/pl/rfrk9821hdy9dayo8wfyha/mukabele-tv/playlist.m3u8
+#EXTINF:-1 tvg-id="A.SPOR.HD.tr" tvg-logo="http://assets.tvcdn.net/14f4941c-00e7-4662-9a21-8203dc37b51a.png" group-title="Spor",A Spor
+https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/aspor/aspor_720p.m3u8
+#EXTINF:-1 tvg-id="TRTSporYildiz.tr" tvg-logo="http://assets.tvcdn.net/27f74187-ef2a-4928-9515-77422081119c.png" group-title="Spor",TRT Spor Yildiz
+https://tv-trtspor2.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="SSport.tr@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/a/a9/S_Sport_logo1.png" group-title="Spor",S Sport
+https://corestream.siteyaptim.live/s-sport/index.m3u8
+#EXTINF:-1 tvg-id="SSport2.tr@SD" tvg-logo="https://i.imgur.com/2jIItAy.png" group-title="Spor",S Sport 2
+https://corestream.siteyaptim.live/s-sport2/index.m3u8
+#EXTINF:-1 tvg-id="FENERBAHÇE.TV.tr" tvg-logo="https://i.imgur.com/qBVqtYd.png" group-title="Spor",FB TV
+http://1hskrdto.rocketcdn.com/fenerbahcetv.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="HTSpor.tr" tvg-logo="https://i.ibb.co/F0Tsz1v/htsportr.png" group-title="Spor",HT Spor
+https://ciner-live.ercdn.net/htspor/htspor.m3u8
+#EXTINF:-1 tvg-id="EkolSportsTV.tr" tvg-logo="https://i.ibb.co/Y4tR1tTm/Ekolsports.jpg" group-title="Spor",Ekol Sports
+https://ekoltv-live.ercdn.net/ekolsport/ekolsport.m3u8
+#EXTINF:-1 tvg-id="TJKTV.tr" tvg-logo="http://assets.tvcdn.net/bcbd8593-677e-438a-9077-abe1cce5ffc2.png" group-title="Spor",TJK TV
+https://tjktv-live.tjk.org/tjktv.m3u8
+#EXTINF:-1 tvg-id="TJKTV.tr" tvg-logo="http://assets.tvcdn.net/bcbd8593-677e-438a-9077-abe1cce5ffc2.png" group-title="Spor",TJK TV 2
+https://tjktv-live.tjk.org/tjktv2/tjktv2.m3u8
+#EXTINF:-1 tvg-id="TRT.MÜZİK.tr" tvg-logo="http://assets.tvcdn.net/e9efa31e-106b-40e0-ab4e-a760061c7ad6.png" group-title="Muzik",TRT Muzik
+https://tv-trtmuzik.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="POWER.TV.HD.tr" tvg-logo="http://assets.tvcdn.net/ccb54b98-472f-4c36-a48f-46431c84ab6a.png" group-title="Muzik",Power TV
+https://live.artidijitalmedya.com/artidijital_powertv/powertv/playlist.m3u8
+#EXTINF:-1 tvg-id="PowerTurkTV.tr" tvg-logo="http://assets.tvcdn.net/c866b6f0-00bd-40b9-9583-8cbdbe6a503e.png" group-title="Muzik",Powerturk TV
+https://live.artidijitalmedya.com/artidijital_powerturktv/powerturktv/playlist.m3u8
+#EXTINF:-1 tvg-id="PowerTurkTaptaze.tr" tvg-logo="http://assets.tvcdn.net/ebb82c5c-86ac-4dc5-ba78-b26e536cebf7.png" group-title="Muzik",Powerturk Taptaze
+https://livetv.powerapp.com.tr/pturktaptaze/taptaze.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="PowerTurkSlow.tr" tvg-logo="https://i.imgur.com/tQSoQXW.png" group-title="Muzik",Powerturk Slow
+https://livetv.powerapp.com.tr/pturkslow/slow.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="PowerTurkAkustik.tr" tvg-logo="https://i.imgur.com/driabBO.png" group-title="Muzik",Powerturk Akustik
+https://livetv.powerapp.com.tr/pturkakustik/akustik.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="PowerLove.tr" tvg-logo="https://i.imgur.com/0RzUswR.png" group-title="Muzik",Power Love
+https://livetv.powerapp.com.tr/plove/love.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="PowerDance.tr" tvg-logo="https://i.imgur.com/QpPteBO.png" group-title="Muzik",Power Dance
+https://livetv.powerapp.com.tr/dance/dance.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="Number1TV.tr" tvg-logo="https://i.imgur.com/02cDIBi.png" group-title="Muzik",Number 1 TV
+https://b01c02nl.mediatriple.net/videoonlylive/mtkgeuihrlfwlive/broadcast_5c9e17cd59e8b.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="Number1Turk.tr" tvg-logo="https://i.imgur.com/18zjk3q.png" group-title="Muzik",Number 1 Turk
+https://b01c02nl.mediatriple.net/videoonlylive/mtkgeuihrlfwlive/broadcast_5c9e187770143.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="Number1Dance.tr" tvg-logo="https://i.imgur.com/ZM4PSyq.png" group-title="Muzik",Number 1 Dance
+https://b01c02nl.mediatriple.net/videoonlylive/mtkgeuihrlfwlive/u_stream_5c9e2aa8acf44_1/playlist.m3u8
+#EXTINF:-1 tvg-id="Number1Damar.tr" tvg-logo="https://i.imgur.com/rYtbAGZ.png" group-title="Muzik",Number 1 Damar
+https://b01c02nl.mediatriple.net/videoonlylive/mtkgeuihrlfwlive/u_stream_5c9e198784bdc_1/playlist.m3u8
+#EXTINF:-1 tvg-id="Number1Ask.tr" tvg-logo="http://assets.tvcdn.net/a93b01d9-2c8f-4406-b5f9-abdf2f600e79.png" group-title="Muzik",Number 1 Ask
+https://b01c02nl.mediatriple.net/videoonlylive/mtkgeuihrlfwlive/u_stream_5c9e18f9cea15_1/playlist.m3u8
+#EXTINF:-1 tvg-id="KralPopTV.tr" tvg-logo="http://assets.tvcdn.net/61431fea-4103-46a3-9f8c-aad1504b9776.png" group-title="Muzik",Kral Pop TV
+https://dogus.daioncdn.net/kralpoptv/kralpoptv.m3u8?app=kralpoptv_web
+#EXTINF:-1 tvg-id="DreamTurk.tr" tvg-logo="http://assets.tvcdn.net/b7ff7221-f255-439d-9ee9-0f73348005b8.png" group-title="Muzik",Dream Turk
+https://live.duhnet.tv/S2/HLS_LIVE/dreamturknp/playlist.m3u8
+#EXTINF:-1 tvg-id="DisneyJr.tr@SD" tvg-logo="https://www.dsmart.com.tr/api/v1/public/images/kanallar/disneyjr.png" group-title="Cocuk",Disney Jr.
+https://saran-live.ercdn.net/disneyjunior/index.m3u8
+#EXTINF:-1 tvg-id="MİNİKA.ÇOCUK.tr" tvg-logo="https://i.imgur.com/VCywMTv.png" group-title="Cocuk",Minika Cocuk
+https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/minikago_cocuk/minikago_cocuk.m3u8
+#EXTINF:-1 tvg-id="MİNİKA.GO.tr" tvg-logo="https://i.imgur.com/qIoipDq.png" group-title="Cocuk",Minika Go
+https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/minikago/minikago.m3u8
+#EXTINF:-1 tvg-id="TRT.ÇOCUK.tr" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/TRT_%C3%87ocuk_logo_%282021%29.svg/512px-TRT_%C3%87ocuk_logo_%282021%29.svg.png" group-title="Cocuk",TRT Cocuk
+https://tv-trtcocuk.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="TRTDiyanetCocuk.tr" tvg-logo="https://i.imgur.com/8PmXz9t.png" group-title="Cocuk",TRT Diyanet Cocuk
+https://tv-trtdiyanetcocuk.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="TRTEbaTV.tr" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/TRT_EBA_TV_logo.svg/400px-TRT_EBA_TV_logo.svg.png" group-title="Cocuk",TRT EBA TV
+https://tv-e-okul01.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="ZarokTV.tr@SD" tvg-logo="https://i.imgur.com/o0eevnb.png" group-title="Cocuk - Yurt Disi",Zarok TV
+https://zindikurmanci.zaroktv.com.tr/hls/stream.m3u8
+#EXTINF:-1 tvg-id="BabyTV.tr" tvg-logo="https://i.imgur.com/4BDJ5FT.png" group-title="Cocuk - Yurt Disi",Baby TV
+https://saran-live.ercdn.net/babytv/index.m3u8
+#EXTINF:-1 tvg-id="PersianaTurkiye.tr" tvg-logo="https://www.lyngsat.com/logo/tv/pp/persiana-turkiye-fr.png" group-title="Yurt Disi",Persiana Turkiye
+https://turkhls.persiana.live/hls/stream.m3u8
+#EXTINF:-1 tvg-id="Kanal7.tr" tvg-logo="https://i.imgur.com/wlfyj5l.png" group-title="Ulusal - Yurt Disi",Kanal 7 Avrupa
+https://livetv.radyotvonline.net/kanal7live/kanal7avr/playlist.m3u8
+#EXTINF:-1 tvg-id="EuroD.tr" tvg-logo="http://assets.tvcdn.net/f4a83153-48c6-4ece-8082-1b370768f88a.png" group-title="Ulusal - Yurt Disi",Euro D
+http://live.duhnet.tv/S2/HLS_LIVE/eurodnp/playlist.m3u8
+#EXTINF:-1 tvg-id="NDR.tr" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/d/de/NDR_Dachmarke.png" group-title="Yurt Disi",NDR TV
+https://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_nds/master.m3u8
+#EXTINF:-1 tvg-id="MC.tr" tvg-logo="https://upload.wikimedia.org/wikipedia/tr/archive/c/ca/20210921131744%21MC_TV_logosu.png" group-title="Yurt Disi",MC TV
+https://rrr.sz.xlcdn.com/?account=mceutv&file=mc2&type=live&service=wowza&protocol=https&output=playlist.m3u8
+#EXTINF:-1 tvg-id="tagesschau24.de" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/2/20/Tagesschau24_Cornerlogo.png" group-title="Yurt Disi",Tagesschau TV
+https://tagesschau-live.ard-mcdn.de/tagesschau/live/hls/de/master.m3u8
+#EXTINF:-1 tvg-id="AlmahriahTV.tr@SD" tvg-logo="https://i.imgur.com/GgEeTNr.png" group-title="Yurt Disi",Almahriah TV
+https://starmenajo.com/hls/almahriah/index.m3u8
+#EXTINF:-1 tvg-id="MekameleenTV.tr@SD" tvg-logo="https://i.imgur.com/q7iVchl.png" group-title="Yurt Disi",Mekameleen TV
+https://mn-nl.mncdn.com/mekameleen/smil:mekameleentv.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="ElsharqTV.tr@SD" tvg-logo="https://i.imgur.com/8vmfZb5.png" group-title="Yurt Disi",Elsharq TV
+https://mn-nl.mncdn.com/elsharq_live/live/playlist.m3u8
+#EXTINF:-1 tvg-id="SyriaTV.tr" tvg-logo="https://i.imgur.com/FjuVuXF.jpeg" group-title="Yurt Disi",Syria TV
+https://live.kwikmotion.com/syriatvlive/syriatv.smil/playlist_dvr.m3u8
+#EXTINF:-1 tvg-id="TRTArabi.tr@SD" tvg-logo="https://i.imgur.com/dEfI2M9.png" group-title="Yurt Disi",TRT Arabi
+https://tv-trtarabi.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="TRT.WORLD.HD.tr" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/TRT_World.svg/512px-TRT_World.svg.png" group-title="Yurt Disi",TRT World
+https://tv-trtworld.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="4UTV.tr@SD" tvg-logo="https://i.imgur.com/PexhKwp.png" group-title="Yurt Disi",4U TV
+https://hls.4utv.live/hls/stream.m3u8`;
+
+        // Uygulama Durumu (State)
+        const state = {
+            channels: [],
+            filteredChannels: [],
+            categories: ['ALL'],
+            selectedCategory: 'ALL',
+            searchQuery: '',
+            currentChannelIndex: -1,
+            hlsInstance: null,
+            isFullscreen: false,
+            controlsVisible: true,
+            brightness: 1.0, // 0.15 (karanlık) - 1.0 (tam aydınlık)
+            isUsingCustomPlaylist: false,
+            osdTimeout: null
+        };
+
+        // DOM Elemanları
+        const els = {
+            playerContainer: document.getElementById('playerContainer'),
+            video: document.getElementById('videoPlayer'),
+            brightnessOverlay: document.getElementById('brightnessOverlay'),
+            gestureSurface: document.getElementById('gestureSurface'),
+            videoSpinner: document.getElementById('videoSpinner'),
+            videoErrorOverlay: document.getElementById('videoErrorOverlay'),
+            videoErrorDetail: document.getElementById('videoErrorDetail'),
+            retryStreamBtn: document.getElementById('retryStreamBtn'),
+            
+            // OSD
+            osdIndicator: document.getElementById('osdIndicator'),
+            osdIcon: document.getElementById('osdIcon'),
+            osdLabel: document.getElementById('osdLabel'),
+            osdBar: document.getElementById('osdBar'),
+            osdValue: document.getElementById('osdValue'),
+
+            // Tam Ekran Çekmecesi & Üst/Alt Kontroller
+            fullscreenChannelDrawer: document.getElementById('fullscreenChannelDrawer'),
+            fsChannelList: document.getElementById('fsChannelList'),
+            fsChannelCount: document.getElementById('fsChannelCount'),
+            playerTopBar: document.getElementById('playerTopBar'),
+            playerBottomControls: document.getElementById('playerBottomControls'),
+            overlayChannelLogo: document.getElementById('overlayChannelLogo'),
+            overlayChannelFallback: document.getElementById('overlayChannelFallback'),
+            overlayChannelTitle: document.getElementById('overlayChannelTitle'),
+            overlayChannelGroup: document.getElementById('overlayChannelGroup'),
+            exitFsTopBtn: document.getElementById('exitFsTopBtn'),
+
+            // Oynatıcı Kontrolleri
+            seekBar: document.getElementById('seekBar'),
+            currentTimeText: document.getElementById('currentTimeText'),
+            durationText: document.getElementById('durationText'),
+            prevChannelBtn: document.getElementById('prevChannelBtn'),
+            playPauseBtn: document.getElementById('playPauseBtn'),
+            playPauseIcon: document.getElementById('playPauseIcon'),
+            nextChannelBtn: document.getElementById('nextChannelBtn'),
+            muteBtn: document.getElementById('muteBtn'),
+            volumeIcon: document.getElementById('volumeIcon'),
+            volumeSlider: document.getElementById('volumeSlider'),
+            toggleFsDrawerBtn: document.getElementById('toggleFsDrawerBtn'),
+            resetBrightnessBtn: document.getElementById('resetBrightnessBtn'),
+            fullscreenBtn: document.getElementById('fullscreenBtn'),
+            fullscreenIcon: document.getElementById('fullscreenIcon'),
+            fullscreenBtnText: document.getElementById('fullscreenBtnText'),
+
+            // Bilgi Kartı & Liste
+            infoCardLogoWrap: document.getElementById('infoCardLogoWrap'),
+            infoCardTitle: document.getElementById('infoCardTitle'),
+            infoCardCategory: document.getElementById('infoCardCategory'),
+            playlistStatusText: document.getElementById('playlistStatusText'),
+            sourceBadge: document.getElementById('sourceBadge'),
+            searchInput: document.getElementById('searchInput'),
+            clearSearchBtn: document.getElementById('clearSearchBtn'),
+            categoryTabs: document.getElementById('categoryTabs'),
+            filteredCountLabel: document.getElementById('filteredCountLabel'),
+            channelListContainer: document.getElementById('channelListContainer'),
+
+            // Modal & Araçlar
+            resetToDefaultBtn: document.getElementById('resetToDefaultBtn'),
+            modalResetDefaultBtn: document.getElementById('modalResetDefaultBtn'),
+            openCustomM3uModalBtn: document.getElementById('openCustomM3uModalBtn'),
+            customM3uModal: document.getElementById('customM3uModal'),
+            closeModalBtn: document.getElementById('closeModalBtn'),
+            customM3uUrlInput: document.getElementById('customM3uUrlInput'),
+            loadUrlBtn: document.getElementById('loadUrlBtn'),
+            customM3uTextInput: document.getElementById('customM3uTextInput'),
+            m3uFileInput: document.getElementById('m3uFileInput'),
+            parseTextBtn: document.getElementById('parseTextBtn'),
+            toastNotification: document.getElementById('toastNotification'),
+            toastIcon: document.getElementById('toastIcon'),
+            toastMessage: document.getElementById('toastMessage')
+        };
+
+        // Bilinen Türk ve Ulusal TV Kanalları için Otomatik Yedek Simge Eşleştirmeleri
+        const KNOWN_CHANNEL_LOGOS = {
+            'trt 1': 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/TRT_1_logo_%282021-%29.svg/512px-TRT_1_logo_%282021-%29.svg.png',
+            'trt haber': 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/TRT_Haber_logo_%282020%29.svg/512px-TRT_Haber_logo_%282020%29.svg.png',
+            'trt spor': 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/TRT_Spor_logo_%282021%29.svg/512px-TRT_Spor_logo_%282021%29.svg.png',
+            'trt çocuk': 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/TRT_%C3%87ocuk_logo.svg/512px-TRT_%C3%87ocuk_logo.svg.png',
+            'atv': 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Atv_logo_2010.svg/512px-Atv_logo_2010.svg.png',
+            'kanal d': 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Kanal_D_logo.svg/512px-Kanal_D_logo.svg.png',
+            'show tv': 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Show_TV_logo.svg/512px-Show_TV_logo.svg.png',
+            'star tv': 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Star_TV_logo.svg/512px-Star_TV_logo.svg.png',
+            'now': 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/NOW_TV_logo_%282024%29.svg/512px-NOW_TV_logo_%282024%29.svg.png',
+            'fox': 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/NOW_TV_logo_%282024%29.svg/512px-NOW_TV_logo_%282024%29.svg.png',
+            'tv8': 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/TV8_logo.svg/512px-TV8_logo.svg.png',
+            'habertürk': 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Habert%C3%BCrk_TV_logo.svg/512px-Habert%C3%BCrk_TV_logo.svg.png',
+            'cnn türk': 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/CNN_T%C3%BCrk_logo.svg/512px-CNN_T%C3%BCrk_logo.svg.png',
+            'ntv': 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/NTV_logo.svg/512px-NTV_logo.svg.png',
+            'a haber': 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/A_Haber_logo.svg/512px-A_Haber_logo.svg.png',
+            'halk tv': 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Halk_TV_logo.svg/512px-Halk_TV_logo.svg.png',
+            'sözcü': 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/S%C3%B6zc%C3%BC_TV_logo.svg/512px-S%C3%B6zc%C3%BC_TV_logo.svg.png',
+            'kanal 7': 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Kanal_7_logo.svg/512px-Kanal_7_logo.svg.png',
+            'beyaz tv': 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Beyaz_TV_logo.svg/512px-Beyaz_TV_logo.svg.png',
+            'teve2': 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Teve2_logo.svg/512px-Teve2_logo.svg.png',
+            '360': 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/360_TV_logo.svg/512px-360_TV_logo.svg.png'
+        };
+
+        // Toast Bildirimi Göster
+        function showToast(message, type = 'info') {
+            els.toastMessage.textContent = message;
+            els.toastIcon.className = type === 'error'
+                ? 'fa-solid fa-circle-exclamation text-red-400 text-sm'
+                : type === 'success'
+                    ? 'fa-solid fa-circle-check text-emerald-400 text-sm'
+                    : 'fa-solid fa-circle-info text-blue-400 text-sm';
+
+            els.toastNotification.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                els.toastNotification.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Kanal adından otomatik logo veya renkli baş harf üretici
+        function resolveChannelLogo(name, rawLogo) {
+            if (rawLogo && rawLogo.trim().startsWith('http')) {
+                return rawLogo.trim();
+            }
+            const lower = name.toLowerCase();
+            for (const [key, url] of Object.entries(KNOWN_CHANNEL_LOGOS)) {
+                if (lower.includes(key)) {
+                    return url;
+                }
+            }
+            return '';
+        }
+
+        function getChannelInitials(name) {
+            const clean = name.replace(/[^\w\sğüşıöçĞÜŞİÖÇ]/gi, '').trim();
+            const words = clean.split(/\s+/);
+            if (words.length >= 2) {
+                return (words[0][0] + words[1][0]).toUpperCase();
+            }
+            return clean.slice(0, 2).toUpperCase() || 'TV';
+        }
+
+        function getChannelBadgeColor(name) {
+            const colors = [
+                'from-blue-600 to-indigo-600',
+                'from-emerald-600 to-teal-600',
+                'from-purple-600 to-pink-600',
+                'from-amber-600 to-orange-600',
+                'from-cyan-600 to-blue-600',
+                'from-rose-600 to-red-600'
+            ];
+            let hash = 0;
+            for (let i = 0; i < name.length; i++) {
+                hash = name.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            return colors[Math.abs(hash) % colors.length];
+        }
+
+        // M3U İçeriğini Ayrıştırma (Parser)
+        function parseM3U(content) {
+            const lines = content.split(/\r?\n/);
+            const channels = [];
+            let currentInfo = null;
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+
+                if (line.startsWith('#EXTINF:')) {
+                    // tvg-logo yakala
+                    const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
+                    // group-title yakala (kapanış tırnağı eksik olan satırları da esnek yakalar: örn. group-title="Ulusal,TV8 5)
+                    const groupMatch = line.match(/group-title="([^",]*)/i);
+                    // Kanal adını son virgülden sonra yakala
+                    const commaIndex = line.lastIndexOf(',');
+                    const rawName = commaIndex !== -1 ? line.substring(commaIndex + 1).trim() : `Kanal ${channels.length + 1}`;
+                    const cleanName = rawName || `Kanal ${channels.length + 1}`;
+                    const group = (groupMatch && groupMatch[1].trim()) ? groupMatch[1].trim() : 'Genel';
+                    const logo = resolveChannelLogo(cleanName, logoMatch ? logoMatch[1] : '');
+
+                    currentInfo = {
+                        name: cleanName,
+                        group: group,
+                        logo: logo,
+                        initials: getChannelInitials(cleanName),
+                        colorClass: getChannelBadgeColor(cleanName)
+                    };
+                } else if (!line.startsWith('#') && (line.startsWith('http://') || line.startsWith('https://') || line.includes('.m3u8') || line.includes('.ts'))) {
+                    if (currentInfo) {
+                        channels.push({
+                            id: channels.length,
+                            ...currentInfo,
+                            url: line
+                        });
+                        currentInfo = null;
+                    } else {
+                        // #EXTINF satırı olmadan doğrudan link verilmişse
+                        const fallbackName = `Kanal ${channels.length + 1}`;
+                        channels.push({
+                            id: channels.length,
+                            name: fallbackName,
+                            group: 'Genel',
+                            logo: '',
+                            initials: getChannelInitials(fallbackName),
+                            colorClass: getChannelBadgeColor(fallbackName),
+                            url: line
+                        });
+                    }
+                }
+            }
+            return channels;
+        }
+
+        // CORS Korumalı veya Yönlendirmeli URL'den (tinyurl dahil) M3U Verisi Çekme
+        async function fetchPlaylistWithFallback(targetUrl) {
+            const proxies = [
+                (url) => url, // Önce doğrudan dene
+                (url) => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+                (url) => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+                (url) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`
+            ];
+
+            let lastError = null;
+            for (const makeUrl of proxies) {
+                try {
+                    const fetchUrl = makeUrl(targetUrl);
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+                    const response = await fetch(fetchUrl, { signal: controller.signal });
+                    clearTimeout(timeoutId);
+
+                    if (!response.ok) continue;
+                    const text = await response.text();
+                    if (text && (text.includes('#EXTM3U') || text.includes('#EXTINF') || text.includes('http'))) {
+                        return text;
+                    }
+                } catch (err) {
+                    lastError = err;
+                }
+            }
+            throw lastError || new Error('M3U listesi indirilemedi.');
+        }
+
+        // Aktif Liste Durumuna Göre Arayüz Rozetlerini Güncelle
+        function updatePlaylistSourceUI(isCustom, labelText = 'Varsayılan Liste') {
+            state.isUsingCustomPlaylist = isCustom;
+            if (isCustom) {
+                els.resetToDefaultBtn.classList.remove('hidden');
+                els.resetToDefaultBtn.classList.add('flex');
+                els.sourceBadge.textContent = labelText;
+                els.sourceBadge.className = 'text-amber-400 font-medium';
+            } else {
+                els.resetToDefaultBtn.classList.add('hidden');
+                els.resetToDefaultBtn.classList.remove('flex');
+                els.sourceBadge.textContent = 'Varsayılan Liste';
+                els.sourceBadge.className = 'text-emerald-400 font-medium';
+            }
+        }
+
+        // Başlangıçta Listeyi Yükle: Kullanıcı kendi listesini yüklemediyse gömülü listeyi aç
+        function initPlaylist() {
+            const savedCustomM3U = localStorage.getItem(CUSTOM_PLAYLIST_STORAGE_KEY);
+            const savedSourceName = localStorage.getItem(CUSTOM_PLAYLIST_SOURCE_KEY) || 'Özel Liste';
+
+            if (savedCustomM3U && savedCustomM3U.trim().length > 0) {
+                const ok = applyM3UContent(savedCustomM3U, true);
+                if (ok) {
+                    updatePlaylistSourceUI(true, savedSourceName);
+                    return;
+                }
+            }
+
+            // Kullanıcı liste yüklemediyse sayfanın içine gömülü olan varsayılan listeyi kullan
+            applyM3UContent(EMBEDDED_DEFAULT_M3U, true);
+            updatePlaylistSourceUI(false);
+        }
+
+        // Kullanıcı Özel Listesi Kaydet ve Gömülü Listeyi Devre Dışı Bırak
+        function activateCustomPlaylist(m3uText, sourceLabel = 'Özel Liste') {
+            const ok = applyM3UContent(m3uText, true);
+            if (!ok) return false;
+
+            try {
+                localStorage.setItem(CUSTOM_PLAYLIST_STORAGE_KEY, m3uText);
+                localStorage.setItem(CUSTOM_PLAYLIST_SOURCE_KEY, sourceLabel);
+            } catch (e) {
+                console.warn('LocalStorage kapasite uyarısı:', e);
+            }
+
+            updatePlaylistSourceUI(true, sourceLabel);
+            showToast(`Özel liste aktif edildi (${state.channels.length} kanal).`, 'success');
+            return true;
+        }
+
+        // Varsayılana Dön: Kullanıcı Listesini Sil ve Gömülü Listeyi Geri Yükle
+        function resetToDefaultPlaylist() {
+            localStorage.removeItem(CUSTOM_PLAYLIST_STORAGE_KEY);
+            localStorage.removeItem(CUSTOM_PLAYLIST_SOURCE_KEY);
+            applyM3UContent(EMBEDDED_DEFAULT_M3U, true);
+            updatePlaylistSourceUI(false);
+            showToast(`Varsayılan kanal listesi geri yüklendi (${state.channels.length} kanal).`, 'info');
+        }
+
+        // URL'den Özel Liste İndirme
+        async function loadCustomPlaylistFromUrl(url) {
+            els.playlistStatusText.textContent = 'Özel liste indiriliyor...';
+            try {
+                const m3uText = await fetchPlaylistWithFallback(url);
+                activateCustomPlaylist(m3uText, 'Özel URL Listesi');
+            } catch (error) {
+                console.error('URL liste yükleme hatası:', error);
+                els.playlistStatusText.textContent = `${state.channels.length} Kanal Hazır`;
+                showToast('Adresten liste alınamadı. Lütfen bağlantıyı kontrol edin veya içeriği yapıştırın.', 'error');
+            }
+        }
+
+        // Ayrıştırılan M3U Metnini Uygulamaya Aktar
+        function applyM3UContent(m3uText, autoPlayFirst = false) {
+            const parsed = parseM3U(m3uText);
+            if (!parsed.length) {
+                showToast('Geçerli TV kanalı bulunamadı!', 'error');
+                return false;
+            }
+
+            state.channels = parsed;
+            const uniqueGroups = ['ALL', ...new Set(parsed.map(c => c.group))];
+            state.categories = uniqueGroups;
+            state.selectedCategory = 'ALL';
+            state.searchQuery = '';
+            els.searchInput.value = '';
+            els.clearSearchBtn.classList.add('hidden');
+
+            els.playlistStatusText.textContent = `${parsed.length} Kanal Hazır`;
+            renderCategoryTabs();
+            filterChannels();
+
+            if (autoPlayFirst && state.filteredChannels.length > 0) {
+                playChannel(state.filteredChannels[0].id);
+            }
+            return true;
+        }
+
+        // Kategori Sekmelerini Çiz
+        function renderCategoryTabs() {
+            els.categoryTabs.innerHTML = state.categories.map(cat => {
+                const isActive = cat === state.selectedCategory;
+                const label = cat === 'ALL' ? 'Tümü' : cat;
+                return `
+                    <button data-category="${cat.replace(/"/g, '&quot;')}" 
+                        class="category-chip px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition ${isActive ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25' : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'}">
+                        ${label}
+                    </button>
+                `;
+            }).join('');
+
+            els.categoryTabs.querySelectorAll('.category-chip').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.selectedCategory = btn.getAttribute('data-category');
+                    renderCategoryTabs();
+                    filterChannels();
+                });
+            });
+        }
+
+        // Kanalları Filtrele ve Hem Ana Listeyi Hem Tam Ekran Çekmecesini Güncelle
+        function filterChannels() {
+            const q = state.searchQuery.toLowerCase().trim();
+            state.filteredChannels = state.channels.filter(ch => {
+                const matchCat = state.selectedCategory === 'ALL' || ch.group === state.selectedCategory;
+                const matchQuery = !q || ch.name.toLowerCase().includes(q) || ch.group.toLowerCase().includes(q);
+                return matchCat && matchQuery;
+            });
+
+            els.filteredCountLabel.textContent = `${state.filteredChannels.length} kanal listeleniyor`;
+            els.fsChannelCount.textContent = state.filteredChannels.length;
+
+            renderChannelLists();
+        }
+
+        // Ana Kanal Listesi ve Tam Ekran Hızlı Geçiş Listesi Oluşturma
+        function renderChannelLists() {
+            if (!state.filteredChannels.length) {
+                const emptyHtml = `
+                    <div class="flex flex-col items-center justify-center py-12 text-center text-slate-400">
+                        <i class="fa-solid fa-tv text-2xl mb-2 opacity-50"></i>
+                        <p class="text-xs">Aramanızla eşleşen kanal bulunamadı.</p>
+                    </div>
+                `;
+                els.channelListContainer.innerHTML = emptyHtml;
+                els.fsChannelList.innerHTML = emptyHtml;
+                return;
+            }
+
+            // 1. Sağ / Alt Ana Liste
+            els.channelListContainer.innerHTML = state.filteredChannels.map(ch => {
+                const isPlaying = ch.id === state.currentChannelIndex;
+                return `
+                    <button data-channel-id="${ch.id}" class="channel-item w-full text-left p-2.5 rounded-xl flex items-center gap-3 transition border ${isPlaying ? 'bg-blue-600/20 border-blue-500/60 shadow-md' : 'bg-slate-900/60 hover:bg-slate-800/90 border-transparent'}">
+                        ${renderLogoHtml(ch, 'w-10 h-10 rounded-lg')}
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs sm:text-sm font-semibold truncate ${isPlaying ? 'text-blue-300' : 'text-slate-100'}">${ch.name}</p>
+                            <p class="text-[11px] text-slate-400 truncate">${ch.group}</p>
+                        </div>
+                        ${isPlaying ? '<span class="w-2 h-2 rounded-full bg-blue-400 animate-ping mr-1"></span>' : '<i class="fa-solid fa-play text-[10px] text-slate-500"></i>'}
+                    </button>
+                `;
+            }).join('');
+
+            // 2. Tam Ekran Sol Hızlı Geçiş Listesi (Simge + İsim, kompakt)
+            els.fsChannelList.innerHTML = state.filteredChannels.map(ch => {
+                const isPlaying = ch.id === state.currentChannelIndex;
+                return `
+                    <button data-channel-id="${ch.id}" class="fs-channel-item w-full text-left p-2 rounded-xl flex items-center gap-2.5 transition ${isPlaying ? 'bg-blue-600/35 border border-blue-400/50 text-white' : 'hover:bg-white/10 text-slate-200 border border-transparent'}">
+                        ${renderLogoHtml(ch, 'w-8 h-8 rounded-lg')}
+                        <span class="text-xs font-medium truncate flex-1">${ch.name}</span>
+                    </button>
+                `;
+            }).join('');
+
+            // Tıklama Olaylarını Bağla
+            els.channelListContainer.querySelectorAll('.channel-item').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = Number(btn.getAttribute('data-channel-id'));
+                    playChannel(id);
+                });
+            });
+
+            els.fsChannelList.querySelectorAll('.fs-channel-item').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation(); // Ekrana dokunma olayını tetiklemesin
+                    const id = Number(btn.getAttribute('data-channel-id'));
+                    playChannel(id);
+                });
+            });
+        }
+
+        // Kanal Logosu veya Harf Simgesi HTML'i
+        function renderLogoHtml(channel, sizeClasses) {
+            if (channel.logo) {
+                return `
+                    <div class="${sizeClasses} bg-slate-950/90 border border-slate-700/60 flex items-center justify-center shrink-0 overflow-hidden p-1 relative">
+                        <img src="${channel.logo}" alt="${channel.name}" loading="lazy"
+                            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                            class="w-full h-full object-contain">
+                        <div style="display:none;" class="w-full h-full rounded bg-gradient-to-br ${channel.colorClass} items-center justify-center text-[11px] font-bold text-white">
+                            ${channel.initials}
+                        </div>
+                    </div>
+                `;
+            }
+            return `
+                <div class="${sizeClasses} bg-gradient-to-br ${channel.colorClass} flex items-center justify-center shrink-0 text-[11px] font-bold text-white shadow-inner">
+                    ${channel.initials}
+                </div>
+            `;
+        }
+
+        // Seçilen Kanalı Oynat
+        function playChannel(channelId) {
+            const channel = state.channels.find(c => c.id === channelId);
+            if (!channel) return;
+
+            state.currentChannelIndex = channelId;
+            els.videoErrorOverlay.classList.add('hidden');
+            els.videoSpinner.classList.remove('hidden');
+
+            // Üst Bar ve Bilgi Kartı Güncelleme
+            els.overlayChannelTitle.textContent = channel.name;
+            els.overlayChannelGroup.textContent = channel.group;
+            els.infoCardTitle.textContent = channel.name;
+            els.infoCardCategory.textContent = channel.group;
+
+            if (channel.logo) {
+                els.overlayChannelLogo.src = channel.logo;
+                els.overlayChannelLogo.classList.remove('hidden');
+                els.overlayChannelFallback.classList.add('hidden');
+                els.overlayChannelLogo.onerror = () => {
+                    els.overlayChannelLogo.classList.add('hidden');
+                    els.overlayChannelFallback.textContent = channel.initials;
+                    els.overlayChannelFallback.classList.remove('hidden');
+                };
+            } else {
+                els.overlayChannelLogo.classList.add('hidden');
+                els.overlayChannelFallback.textContent = channel.initials;
+                els.overlayChannelFallback.classList.remove('hidden');
+            }
+
+            els.infoCardLogoWrap.innerHTML = renderLogoHtml(channel, 'w-full h-full rounded-lg');
+
+            // Listelerdeki aktif seçimi güncelle
+            renderChannelLists();
+
+            // Mevcut HLS örneğini temizle
+            if (state.hlsInstance) {
+                state.hlsInstance.destroy();
+                state.hlsInstance = null;
+            }
+
+            const streamUrl = channel.url;
+            const isHls = streamUrl.toLowerCase().includes('.m3u8') || !streamUrl.toLowerCase().match(/\.(mp4|webm|ogg)$/);
+
+            if (isHls && window.Hls && Hls.isSupported()) {
+                const hls = new Hls({
+                    enableWorker: true,
+                    lowLatencyMode: true,
+                    backBufferLength: 30
+                });
+                state.hlsInstance = hls;
+                hls.loadSource(streamUrl);
+                hls.attachMedia(els.video);
+
+                hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                    els.videoSpinner.classList.add('hidden');
+                    els.video.play().catch(() => {
+                        // Otomatik oynatma tarayıcı tarafından engellenirse kullanıcı etkileşimi bekler
+                        updatePlayPauseUI();
+                    });
+                });
+
+                hls.on(Hls.Events.ERROR, (event, data) => {
+                    if (data.fatal) {
+                        els.videoSpinner.classList.add('hidden');
+                        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+                            els.videoErrorDetail.textContent = 'Yayın sunucusuna bağlanılamadı (Ağ/CORS hatası veya yayın kapalı).';
+                        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                            hls.recoverMediaError();
+                            return;
+                        } else {
+                            els.videoErrorDetail.textContent = 'Bu yayın formatı desteklenmiyor veya akış bozuk.';
+                        }
+                        els.videoErrorOverlay.classList.remove('hidden');
+                    }
+                });
+            } else if (els.video.canPlayType('application/vnd.apple.mpegurl')) {
+                // Safari / iOS Yerel HLS Desteği
+                els.video.src = streamUrl;
+                els.video.addEventListener('loadedmetadata', () => {
+                    els.videoSpinner.classList.add('hidden');
+                    els.video.play().catch(() => {});
+                }, { once: true });
+            } else {
+                // Doğrudan Video Akışı
+                els.video.src = streamUrl;
+                els.video.play().catch(() => {});
+            }
+        }
+
+        // Sonraki / Önceki Kanal Geçişi
+        function playAdjacentChannel(step) {
+            if (!state.filteredChannels.length) return;
+            const currentPos = state.filteredChannels.findIndex(c => c.id === state.currentChannelIndex);
+            let nextPos = currentPos + step;
+            if (nextPos >= state.filteredChannels.length) nextPos = 0;
+            if (nextPos < 0) nextPos = state.filteredChannels.length - 1;
+            playChannel(state.filteredChannels[nextPos].id);
+        }
+
+        // Oynat/Duraklat Arayüz Güncelleme
+        function updatePlayPauseUI() {
+            if (els.video.paused) {
+                els.playPauseIcon.className = 'fa-solid fa-play text-sm';
+            } else {
+                els.playPauseIcon.className = 'fa-solid fa-pause text-sm';
+            }
+        }
+
+        // Ses İkonu Güncelleme
+        function updateVolumeUI() {
+            const vol = els.video.muted ? 0 : els.video.volume;
+            els.volumeSlider.value = vol;
+            if (vol === 0) {
+                els.volumeIcon.className = 'fa-solid fa-volume-xmark text-sm text-red-400';
+            } else if (vol < 0.5) {
+                els.volumeIcon.className = 'fa-solid fa-volume-low text-sm';
+            } else {
+                els.volumeIcon.className = 'fa-solid fa-volume-high text-sm';
+            }
+        }
+
+        // Ekran Parlaklığı (Aydınlık / Karanlık) Ayarı
+        function setScreenBrightness(value) {
+            state.brightness = Math.max(0.15, Math.min(1.0, value));
+            // Karanlık katman opaklığı: parlaklık 1.0 iken 0, parlaklık 0.15 iken 0.85
+            const darkOpacity = (1.0 - state.brightness).toFixed(2);
+            els.brightnessOverlay.style.opacity = darkOpacity;
+            
+            if (state.brightness < 0.98) {
+                els.resetBrightnessBtn.classList.remove('hidden');
+            } else {
+                els.resetBrightnessBtn.classList.add('hidden');
+            }
+        }
+
+        // OSD (Ses ve Parlaklık) Görsel Göstergesi
+        function showOSD(type, percent) {
+            const clamped = Math.round(Math.max(0, Math.min(100, percent)));
+            if (type === 'volume') {
+                els.osdLabel.textContent = 'Ses Düzeyi';
+                els.osdIcon.className = clamped === 0
+                    ? 'fa-solid fa-volume-xmark text-2xl text-red-400'
+                    : clamped < 50
+                        ? 'fa-solid fa-volume-low text-2xl text-blue-400'
+                        : 'fa-solid fa-volume-high text-2xl text-blue-400';
+                els.osdBar.className = 'h-full bg-blue-500 rounded-full transition-all duration-75';
+            } else {
+                els.osdLabel.textContent = clamped < 50 ? 'Karanlık / Parlaklık' : 'Aydınlık / Parlaklık';
+                els.osdIcon.className = clamped < 50
+                    ? 'fa-solid fa-moon text-2xl text-amber-400'
+                    : 'fa-solid fa-sun text-2xl text-amber-400';
+                els.osdBar.className = 'h-full bg-amber-400 rounded-full transition-all duration-75';
+            }
+
+            els.osdBar.style.width = `${clamped}%`;
+            els.osdValue.textContent = `%${clamped}`;
+            els.osdIndicator.classList.remove('opacity-0');
+
+            clearTimeout(state.osdTimeout);
+            state.osdTimeout = setTimeout(() => {
+                els.osdIndicator.classList.add('opacity-0');
+            }, 900);
+        }
+
+        // Tam Ekran Modu Aç / Kapat (Hem Native Fullscreen API hem iOS/Mobil CSS Tam Ekran Desteği)
+        async function toggleFullscreen() {
+            const entering = !state.isFullscreen;
+            state.isFullscreen = entering;
+
+            if (entering) {
+                els.playerContainer.classList.add('player-fullscreen');
+                document.body.classList.add('overflow-hidden');
+                els.fullscreenIcon.className = 'fa-solid fa-compress';
+                els.fullscreenBtnText.textContent = 'Küçült';
+                els.exitFsTopBtn.classList.remove('hidden');
+                els.toggleFsDrawerBtn.classList.remove('hidden');
+                els.toggleFsDrawerBtn.classList.add('flex');
+
+                // Tarayıcı destekliyorsa gerçek tam ekrana da geç
+                try {
+                    if (els.playerContainer.requestFullscreen) {
+                        await els.playerContainer.requestFullscreen();
+                    } else if (els.playerContainer.webkitRequestFullscreen) {
+                        await els.playerContainer.webkitRequestFullscreen();
+                    }
+                    // Mobilde yatay moda kilitlemeyi dene
+                    if (screen.orientation && screen.orientation.lock) {
+                        screen.orientation.lock('landscape').catch(() => {});
+                    }
+                } catch (e) {
+                    // iOS Safari gibi native container fullscreen desteklemeyen cihazlarda CSS tam ekran aktif kalır
+                }
+
+                // Tam ekrana girince kontroller ve sol kanal çekmecesi başlangıçta açık gelir
+                setFullscreenOverlaysVisible(true);
+            } else {
+                exitFullscreenState();
+                try {
+                    if (document.fullscreenElement || document.webkitFullscreenElement) {
+                        if (document.exitFullscreen) await document.exitFullscreen();
+                        else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+                    }
+                } catch (e) {}
+            }
+        }
+
+        function exitFullscreenState() {
+            state.isFullscreen = false;
+            els.playerContainer.classList.remove('player-fullscreen');
+            document.body.classList.remove('overflow-hidden');
+            els.fullscreenIcon.className = 'fa-solid fa-expand';
+            els.fullscreenBtnText.textContent = 'Tam Ekran';
+            els.exitFsTopBtn.classList.add('hidden');
+            els.toggleFsDrawerBtn.classList.add('hidden');
+            els.toggleFsDrawerBtn.classList.remove('flex');
+
+            // Tam ekrandan çıkınca sol çekmeceyi gizle, alt/üst kontrolleri göster
+            els.fullscreenChannelDrawer.classList.add('drawer-hidden');
+            els.playerTopBar.classList.remove('controls-hidden');
+            els.playerBottomControls.classList.remove('controls-hidden');
+            state.controlsVisible = true;
+        }
+
+        // Tam Ekranda Dokununca Kontrolleri ve Sol Kanal Çekmecesini Göster / Gizle
+        function setFullscreenOverlaysVisible(visible) {
+            state.controlsVisible = visible;
+            if (visible) {
+                els.playerTopBar.classList.remove('controls-hidden');
+                els.playerBottomControls.classList.remove('controls-hidden');
+                if (state.isFullscreen) {
+                    els.fullscreenChannelDrawer.classList.remove('drawer-hidden');
+                }
+            } else {
+                els.playerTopBar.classList.add('controls-hidden');
+                els.playerBottomControls.classList.add('controls-hidden');
+                els.fullscreenChannelDrawer.classList.add('drawer-hidden');
+            }
+        }
+
+        // Dokunmatik Hareketler (Touch Gestures) ve Ekrana Dokunma Mantığı
+        function setupTouchAndClickGestures() {
+            let touchStartX = 0;
+            let touchStartY = 0;
+            let touchStartTime = 0;
+            let isSwiping = false;
+            let swipeZone = null; // 'left' (parlaklık) veya 'right' (ses)
+            let startVolume = 1;
+            let startBrightness = 1;
+
+            els.gestureSurface.addEventListener('touchstart', (e) => {
+                if (e.touches.length !== 1) return;
+                const touch = e.touches[0];
+                const rect = els.gestureSurface.getBoundingClientRect();
+
+                touchStartX = touch.clientX;
+                touchStartY = touch.clientY;
+                touchStartTime = Date.now();
+                isSwiping = false;
+
+                // Ekranın sol yarısı mı sağ yarısı mı?
+                const relX = touch.clientX - rect.left;
+                swipeZone = relX < rect.width / 2 ? 'left' : 'right';
+
+                startVolume = els.video.muted ? 0 : els.video.volume;
+                startBrightness = state.brightness;
+            }, { passive: true });
+
+            els.gestureSurface.addEventListener('touchmove', (e) => {
+                if (e.touches.length !== 1) return;
+                const touch = e.touches[0];
+                const deltaX = touch.clientX - touchStartX;
+                const deltaY = touchStartY - touch.clientY; // Yukarı kaydırma pozitif (+), aşağı negatif (-)
+
+                // Dikey kaydırma eşiği (14px) geçildiyse ve tam ekrandaysa (veya mobilde kaydırma yapılıyorsa)
+                if (!isSwiping && Math.abs(deltaY) > 14 && Math.abs(deltaY) > Math.abs(deltaX)) {
+                    isSwiping = true;
+                }
+
+                if (isSwiping && state.isFullscreen) {
+                    const rect = els.gestureSurface.getBoundingClientRect();
+                    // Ekran yüksekliğinin %65'i tam aralık değişimi sağlar
+                    const sensitivity = rect.height * 0.65;
+                    const change = deltaY / sensitivity;
+
+                    if (swipeZone === 'right') {
+                        // Sağ Taraf: Yukarı kaydırınca ses aç, aşağı kaydırınca ses kıs
+                        const newVol = Math.max(0, Math.min(1, startVolume + change));
+                        els.video.muted = newVol === 0;
+                        els.video.volume = newVol;
+                        updateVolumeUI();
+                        showOSD('volume', newVol * 100);
+                    } else if (swipeZone === 'left') {
+                        // Sol Taraf: Yukarı kaydırınca aydınlık (parlaklık artar), aşağı kaydırınca karanlık (parlaklık azalır)
+                        const newBright = Math.max(0.15, Math.min(1.0, startBrightness + change));
+                        setScreenBrightness(newBright);
+                        // 0.15 - 1.0 aralığını %0 - %100 olarak göster
+                        const displayPct = ((newBright - 0.15) / 0.85) * 100;
+                        showOSD('brightness', displayPct);
+                    }
+                }
+            }, { passive: true });
+
+            els.gestureSurface.addEventListener('touchend', (e) => {
+                const elapsed = Date.now() - touchStartTime;
+                // Eğer kaydırma yapılmadıysa (tek dokunuş / tap)
+                if (!isSwiping && elapsed < 350) {
+                    e.preventDefault(); // Çift tetiklenmeyi (click) önle
+                    handleScreenTap();
+                }
+                isSwiping = false;
+                swipeZone = null;
+            });
+
+            // Masaüstü Fare Tıklaması
+            els.gestureSurface.addEventListener('click', () => {
+                handleScreenTap();
+            });
+        }
+
+        function handleScreenTap() {
+            if (state.isFullscreen) {
+                // Tam ekranda ekrana dokununca kaydırma barı, denetim araçları ve sol kanal listesi açılır/kapanır
+                setFullscreenOverlaysVisible(!state.controlsVisible);
+            } else {
+                // Normal modda ekrana tıklayınca oynat/duraklat
+                if (els.video.paused) els.video.play().catch(() => {});
+                else els.video.pause();
+            }
+        }
+
+        // Olay Dinleyicileri (Event Listeners)
+        function bindEvents() {
+            // Video Olayları
+            els.video.addEventListener('playing', () => {
+                els.videoSpinner.classList.add('hidden');
+                els.videoErrorOverlay.classList.add('hidden');
+                updatePlayPauseUI();
+            });
+            els.video.addEventListener('pause', updatePlayPauseUI);
+            els.video.addEventListener('waiting', () => els.videoSpinner.classList.remove('hidden'));
+            els.video.addEventListener('canplay', () => els.videoSpinner.classList.add('hidden'));
+            els.video.addEventListener('timeupdate', () => {
+                if (isFinite(els.video.duration) && els.video.duration > 0) {
+                    const pct = (els.video.currentTime / els.video.duration) * 100;
+                    els.seekBar.value = pct;
+                    els.currentTimeText.textContent = formatSeconds(els.video.currentTime);
+                    els.durationText.textContent = formatSeconds(els.video.duration);
+                } else {
+                    els.seekBar.value = 100;
+                    els.currentTimeText.textContent = 'CANLI';
+                    els.durationText.textContent = '● HD';
+                }
+            });
+
+            // Kaydırma Barı (VOD veya DVR destekli akışlar için)
+            els.seekBar.addEventListener('input', () => {
+                if (isFinite(els.video.duration) && els.video.duration > 0) {
+                    els.video.currentTime = (els.seekBar.value / 100) * els.video.duration;
+                }
+            });
+
+            // Oynatma Kontrolleri
+            els.playPauseBtn.addEventListener('click', () => {
+                if (els.video.paused) els.video.play().catch(() => {});
+                else els.video.pause();
+            });
+            els.prevChannelBtn.addEventListener('click', () => playAdjacentChannel(-1));
+            els.nextChannelBtn.addEventListener('click', () => playAdjacentChannel(1));
+            els.retryStreamBtn.addEventListener('click', () => {
+                if (state.currentChannelIndex !== -1) playChannel(state.currentChannelIndex);
+            });
+
+            // Ses Kontrolleri
+            els.muteBtn.addEventListener('click', () => {
+                els.video.muted = !els.video.muted;
+                updateVolumeUI();
+            });
+            els.volumeSlider.addEventListener('input', () => {
+                els.video.volume = Number(els.volumeSlider.value);
+                els.video.muted = els.video.volume === 0;
+                updateVolumeUI();
+            });
+
+            // Parlaklık Sıfırlama & Tam Ekran Butonları
+            els.resetBrightnessBtn.addEventListener('click', () => {
+                setScreenBrightness(1.0);
+                showOSD('brightness', 100);
+            });
+            els.fullscreenBtn.addEventListener('click', toggleFullscreen);
+            els.exitFsTopBtn.addEventListener('click', toggleFullscreen);
+            els.toggleFsDrawerBtn.addEventListener('click', () => {
+                els.fullscreenChannelDrawer.classList.toggle('drawer-hidden');
+            });
+
+            // Tarayıcı Native Fullscreen Değişikliği (ESC tuşu vb.)
+            document.addEventListener('fullscreenchange', () => {
+                if (!document.fullscreenElement && state.isFullscreen) {
+                    exitFullscreenState();
+                }
+            });
+            document.addEventListener('webkitfullscreenchange', () => {
+                if (!document.webkitFullscreenElement && state.isFullscreen) {
+                    exitFullscreenState();
+                }
+            });
+
+            // Arama Kutusu
+            els.searchInput.addEventListener('input', (e) => {
+                state.searchQuery = e.target.value;
+                els.clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+                filterChannels();
+            });
+            els.clearSearchBtn.addEventListener('click', () => {
+                state.searchQuery = '';
+                els.searchInput.value = '';
+            // Liste Sıfırlama ("Varsayılana Dön") ve Özel M3U Modalı
+            els.resetToDefaultBtn.addEventListener('click', resetToDefaultPlaylist);
+            els.modalResetDefaultBtn.addEventListener('click', () => {
+                els.customM3uModal.classList.add('hidden');
+                resetToDefaultPlaylist();
+            });
+            els.openCustomM3uModalBtn.addEventListener('click', () => els.customM3uModal.classList.remove('hidden'));
+            els.closeModalBtn.addEventListener('click', () => els.customM3uModal.classList.add('hidden'));
+            els.customM3uModal.addEventListener('click', (e) => {
+                if (e.target === els.customM3uModal) els.customM3uModal.classList.add('hidden');
+            });
+
+            els.loadUrlBtn.addEventListener('click', () => {
+                const url = els.customM3uUrlInput.value.trim();
+                if (!url) return;
+                els.customM3uModal.classList.add('hidden');
+                loadCustomPlaylistFromUrl(url);
+            });
+
+            els.parseTextBtn.addEventListener('click', () => {
+                const txt = els.customM3uTextInput.value.trim();
+                if (!txt) {
+                    showToast('Lütfen M3U içeriği yapıştırın.', 'error');
+                    return;
+                }
+                if (activateCustomPlaylist(txt, 'Özel Metin Listesi')) {
+                    els.customM3uModal.classList.add('hidden');
+                }
+            });
+
+            els.m3uFileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    els.customM3uTextInput.value = ev.target.result;
+                };
+                reader.readAsText(file);
+            });
+
+            // Klavye Kısayolları (Masaüstü için)
+            document.addEventListener('keydown', (e) => {
+                if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
+                if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    els.video.volume = Math.min(1, els.video.volume + 0.1);
+                    els.video.muted = false;
+                    updateVolumeUI();
+                    showOSD('volume', els.video.volume * 100);
+                } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    els.video.volume = Math.max(0, els.video.volume - 0.1);
+                    updateVolumeUI();
+                    showOSD('volume', els.video.volume * 100);
+                } else if (e.key === 'f' || e.key === 'F') {
+                    toggleFullscreen();
+                }
+            });
+        }
+
+        function formatSeconds(sec) {
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        // Uygulamayı Başlat
+        window.addEventListener('DOMContentLoaded', () => {
+            bindEvents();
+            setupTouchAndClickGestures();
+            initPlaylist();
+        });
+    </script>
+</body>
+</html>
