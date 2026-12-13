@@ -1,4 +1,15 @@
-<!DOCTYPE html>
+with open("canli_tv-v2.html", "r", encoding="utf-8") as f:
+    src = f.read()
+
+import re, json
+m = re.search(r"const DEFAULT_CHANNELS\s*=\s*(\[\s*\{.*?\n\s*\]);", src, re.DOTALL)
+if not m:
+    raise RuntimeError("Could not locate DEFAULT_CHANNELS")
+default_channels_json = m.group(1)
+parsed_check = json.loads(default_channels_json)
+print("Channels count:", len(parsed_check))
+
+html_v3 = f"""<!DOCTYPE html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
@@ -8,7 +19,7 @@
   <title>Canlı TV</title>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
   <style>
-    :root {
+    :root {{
       --bg: #0b0e14;
       --surface: #131822;
       --surface-2: #1b2230;
@@ -20,14 +31,14 @@
       --sab: env(safe-area-inset-bottom, 0px);
       --sal: env(safe-area-inset-left, 0px);
       --sar: env(safe-area-inset-right, 0px);
-    }
+    }}
 
-    * {
+    * {{
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
-    }
+    }}
 
-    html, body {
+    html, body {{
       margin: 0;
       padding: 0;
       width: 100%;
@@ -37,18 +48,18 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       overflow: hidden;
       overscroll-behavior: none;
-    }
+    }}
 
-    .app {
+    .app {{
       display: flex;
       flex-direction: column;
       height: 100dvh;
       width: 100dvw;
       padding-top: var(--sat);
       padding-bottom: var(--sab);
-    }
+    }}
 
-    .topbar {
+    .topbar {{
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -58,15 +69,15 @@
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
       z-index: 20;
-    }
+    }}
 
-    .topbar-left, .topbar-right {
+    .topbar-left, .topbar-right {{
       display: flex;
       align-items: center;
       gap: 8px;
-    }
+    }}
 
-    .btn {
+    .btn {{
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -80,69 +91,112 @@
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
-    }
+      touch-action: manipulation;
+    }}
 
-    .btn:active {
+    .btn:active {{
       transform: scale(0.97);
-    }
+    }}
 
-    .btn-primary {
+    .btn-primary {{
       background: var(--accent);
       border-color: var(--accent);
       color: #fff;
-    }
+    }}
 
-    .btn-danger {
+    .btn-danger {{
       background: rgba(239, 68, 68, 0.16);
       border-color: rgba(239, 68, 68, 0.35);
       color: #fca5a5;
-    }
+    }}
 
-    .active-channel-title {
+    .active-channel-title {{
       font-size: 14px;
       font-weight: 700;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      max-width: 165px;
-    }
+      max-width: 170px;
+    }}
 
-    .main-area {
+    /* Top category strip in normal mode */
+    .top-cat-strip {{
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      flex-shrink: 0;
+      z-index: 18;
+    }}
+
+    .top-cat-strip::-webkit-scrollbar {{
+      display: none;
+    }}
+
+    .top-cat-chip {{
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      touch-action: manipulation;
+    }}
+
+    .top-cat-chip.active {{
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }}
+
+    .main-area {{
       flex: 1;
       display: flex;
       flex-direction: column;
       min-height: 0;
       position: relative;
-    }
+    }}
 
-    .player-stage {
+    .player-stage {{
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
-      max-height: 44dvh;
+      max-height: 40dvh;
       background: #000;
       flex-shrink: 0;
       overflow: hidden;
-    }
+    }}
 
-    video {
+    video {{
       width: 100%;
       height: 100%;
       object-fit: contain;
       background: #000;
       display: block;
-    }
+    }}
 
-    #brightness-overlay {
+    #brightness-overlay {{
       position: absolute;
       inset: 0;
       background: #000;
       opacity: 0;
       pointer-events: none;
       z-index: 5;
-    }
+    }}
 
-    .gesture-hud {
+    .gesture-hud {{
       position: absolute;
       top: 50%;
       left: 50%;
@@ -158,128 +212,206 @@
       display: none;
       align-items: center;
       gap: 8px;
-      z-index: 60;
+      z-index: 999999;
       pointer-events: none;
       border: 1px solid rgba(255,255,255,0.16);
-    }
+    }}
 
-    .gesture-hud.show {
+    .gesture-hud.show {{
       display: flex;
-    }
+    }}
 
     /* Fullscreen / iPhone Immersive Mode */
-    .player-stage.immersive {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      width: 100vw;
-      height: 100vh;
-      width: 100dvw;
-      height: 100dvh;
-      max-height: none;
-      aspect-ratio: auto;
-      z-index: 99999;
-      background: #000;
-    }
+    .player-stage.immersive {{
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      width: 100dvw !important;
+      height: 100dvh !important;
+      max-height: none !important;
+      aspect-ratio: auto !important;
+      z-index: 99999 !important;
+      background: #000 !important;
+    }}
 
-    .player-stage.immersive video {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
+    .player-stage.immersive video {{
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: contain !important;
+    }}
 
-    .player-controls-overlay {
+    .player-controls-overlay {{
       position: absolute;
       inset: 0;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       padding: calc(10px + var(--sat)) calc(12px + var(--sar)) calc(10px + var(--sab)) calc(12px + var(--sal));
-      background: linear-gradient(to bottom, rgba(0,0,0,0.68) 0%, transparent 32%, transparent 68%, rgba(0,0,0,0.78) 100%);
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity 0.2s ease, visibility 0.2s ease;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.72) 0%, transparent 32%, transparent 68%, rgba(0,0,0,0.82) 100%);
       z-index: 40;
       pointer-events: none;
-    }
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+    }}
 
-    .player-stage:not(.immersive) .player-controls-overlay {
+    /* Normal mode: controls visible & interactive */
+    .player-stage:not(.immersive) .player-controls-overlay {{
       padding: 8px 10px;
       opacity: 1;
       visibility: visible;
-      background: linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 55%);
+      background: linear-gradient(to top, rgba(0,0,0,0.78) 0%, transparent 60%);
       justify-content: flex-end;
-    }
+      pointer-events: auto;
+    }}
 
-    .player-stage.immersive.hud-visible .player-controls-overlay {
+    /* Immersive mode: hidden until screen tap */
+    .player-stage.immersive .player-controls-overlay {{
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }}
+
+    .player-stage.immersive.hud-visible .player-controls-overlay {{
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
-    }
+    }}
 
-    .overlay-top {
+    .overlay-top {{
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-    }
+    }}
 
-    .overlay-bottom {
+    .overlay-bottom {{
       display: flex;
       align-items: center;
       gap: 8px;
       width: 100%;
-    }
+    }}
 
-    .seek-bar {
+    .seek-bar {{
       flex: 1;
       accent-color: var(--accent);
       height: 5px;
       cursor: pointer;
-    }
+    }}
 
-    .icon-btn {
-      background: rgba(20, 26, 38, 0.85);
+    .icon-btn {{
+      background: rgba(20, 26, 38, 0.88);
       color: #fff;
-      border: 1px solid rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.2);
       border-radius: 10px;
-      padding: 7px 10px;
+      padding: 7px 11px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 5px;
-    }
+      touch-action: manipulation;
+      position: relative;
+      z-index: 55;
+    }}
 
-    /* Tap-to-show channels drawer on the left (max 50% width) */
-    .quick-drawer {
+    .icon-btn:active {{
+      transform: scale(0.96);
+      background: var(--accent);
+    }}
+
+    /* Fullscreen-only: tap screen -> left channel list (<= 50% width) */
+    .fs-channels-panel {{
       position: absolute;
       top: 0;
       left: 0;
       bottom: 0;
       width: 48vw;
       max-width: 50%;
-      padding-top: calc(12px + var(--sat));
-      padding-bottom: calc(12px + var(--sab));
+      padding-top: calc(14px + var(--sat));
+      padding-bottom: calc(14px + var(--sab));
       padding-left: calc(8px + var(--sal));
       padding-right: 8px;
       background: rgba(12, 16, 24, 0.94);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      border-right: 1px solid rgba(255,255,255,0.15);
+      border-right: 1px solid rgba(255,255,255,0.16);
       overflow-y: auto;
-      z-index: 45;
+      z-index: 48;
       display: none;
-    }
+    }}
 
-    .player-stage.immersive.hud-visible .quick-drawer {
+    .player-stage.immersive.hud-visible .fs-channels-panel {{
       display: block;
-    }
+    }}
 
-    .quick-item {
+    .fs-panel-top {{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+      padding: 0 2px;
+    }}
+
+    .fs-cat-trigger {{
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }}
+
+    /* Fullscreen-only category drawer opened when categories is triggered */
+    .fs-cat-drawer {{
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 48vw;
+      max-width: 50%;
+      padding-top: calc(14px + var(--sat));
+      padding-bottom: calc(14px + var(--sab));
+      padding-left: calc(8px + var(--sal));
+      padding-right: 8px;
+      background: rgba(16, 22, 34, 0.98);
+      border-right: 1px solid rgba(255,255,255,0.22);
+      overflow-y: auto;
+      z-index: 62;
+      display: none;
+    }}
+
+    .fs-cat-drawer.open {{
+      display: block;
+    }}
+
+    .fs-cat-item {{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }}
+
+    .fs-cat-item.active {{
+      background: var(--accent);
+    }}
+
+    .quick-item {{
       display: flex;
       align-items: center;
       gap: 8px;
@@ -291,13 +423,13 @@
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-    }
+    }}
 
-    .quick-item.active {
+    .quick-item.active {{
       background: var(--accent);
-    }
+    }}
 
-    .quick-item img, .ch-logo-img {
+    .quick-item img, .ch-logo-img {{
       width: 30px;
       height: 22px;
       object-fit: contain;
@@ -305,9 +437,9 @@
       background: rgba(255,255,255,0.92);
       padding: 2px;
       flex-shrink: 0;
-    }
+    }}
 
-    .logo-fallback {
+    .logo-fallback {{
       width: 30px;
       height: 22px;
       border-radius: 4px;
@@ -320,10 +452,10 @@
       justify-content: center;
       flex-shrink: 0;
       text-transform: uppercase;
-    }
+    }}
 
-    /* Sliding Stage for Channels + Categories */
-    .channels-section {
+    /* Normal screen channel list */
+    .channels-section {{
       flex: 1;
       display: flex;
       flex-direction: column;
@@ -331,37 +463,21 @@
       position: relative;
       background: var(--bg);
       overflow: hidden;
-    }
+    }}
 
-    .sticky-home-bar {
+    .sticky-home-bar {{
       position: sticky;
       top: 0;
       z-index: 15;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       padding: 8px 10px;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-    }
+    }}
 
-    .left-arrow-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      font-size: 16px;
-      font-weight: 800;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .search-input {
+    .search-input {{
       flex: 1;
       background: var(--surface-2);
       color: var(--text);
@@ -371,20 +487,18 @@
       font-size: 13px;
       outline: none;
       min-width: 0;
-    }
+    }}
 
-    /* Simple clean vertical channel list */
-    .channel-list {
+    .channel-list {{
       flex: 1;
       overflow-y: auto;
       padding: 6px 10px 20px;
       display: flex;
       flex-direction: column;
       gap: 6px;
-      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-    }
+    }}
 
-    .channel-card {
+    .channel-card {{
       display: flex;
       align-items: center;
       gap: 10px;
@@ -396,111 +510,39 @@
       text-align: left;
       color: var(--text);
       width: 100%;
-    }
+    }}
 
-    .channel-card.active {
+    .channel-card.active {{
       border-color: var(--accent);
       background: rgba(59, 130, 246, 0.16);
-    }
+    }}
 
-    .channel-meta {
+    .channel-meta {{
       min-width: 0;
       flex: 1;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-    }
+    }}
 
-    .channel-name {
+    .channel-name {{
       font-size: 13.5px;
       font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-    }
+    }}
 
-    .channel-group {
+    .channel-group {{
       font-size: 11px;
       color: var(--muted);
       white-space: nowrap;
       flex-shrink: 0;
-    }
+    }}
 
-    /* Category Drawer that slides in on left when channels slide right */
-    .cat-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.52);
-      z-index: 50;
-      display: none;
-    }
-
-    .cat-backdrop.open {
-      display: block;
-    }
-
-    .cat-drawer {
-      position: fixed;
-      top: 0;
-      left: 0;
-      bottom: 0;
-      width: 72vw;
-      max-width: 280px;
-      background: var(--surface);
-      border-right: 1px solid var(--border);
-      padding: calc(14px + var(--sat)) 12px calc(14px + var(--sab));
-      z-index: 55;
-      transform: translateX(-100%);
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-      overflow-y: auto;
-    }
-
-    .cat-drawer.open {
-      transform: translateX(0);
-    }
-
-    .channels-section.categories-open .channel-list {
-      transform: translateX(65%);
-    }
-
-    .cat-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 10px;
-      padding: 0 4px;
-    }
-
-    .cat-title {
-      font-size: 14px;
-      font-weight: 800;
-    }
-
-    .cat-btn {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      width: 100%;
-      padding: 10px 12px;
-      margin-bottom: 6px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .cat-btn.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    /* Modal for Custom M3U Upload */
-    .modal-backdrop {
+    /* Upload Modal */
+    .modal-backdrop {{
       position: fixed;
       inset: 0;
       background: rgba(0,0,0,0.72);
@@ -509,13 +551,13 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
-    }
+    }}
 
-    .modal-backdrop.open {
+    .modal-backdrop.open {{
       display: flex;
-    }
+    }}
 
-    .modal {
+    .modal {{
       width: 100%;
       max-width: 440px;
       background: var(--surface);
@@ -525,14 +567,14 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-    }
+    }}
 
-    .modal h3 {
+    .modal h3 {{
       margin: 0;
       font-size: 16px;
-    }
+    }}
 
-    .modal textarea, .modal input[type="text"] {
+    .modal textarea, .modal input[type="text"] {{
       width: 100%;
       background: var(--surface-2);
       color: var(--text);
@@ -540,21 +582,20 @@
       border-radius: 9px;
       padding: 9px 10px;
       font-size: 13px;
-    }
+    }}
 
-    .modal-actions {
+    .modal-actions {{
       display: flex;
       justify-content: flex-end;
       gap: 8px;
       margin-top: 4px;
-    }
+    }}
   </style>
 </head>
 <body>
   <div class="app">
     <header class="topbar">
       <div class="topbar-left">
-        <button class="btn" id="openCatBtn" title="Kategoriler">☰</button>
         <span class="active-channel-title" id="currentChannelName">TRT 1</span>
       </div>
       <div class="topbar-right">
@@ -563,48 +604,56 @@
       </div>
     </header>
 
+    <!-- Categories displayed on top in normal mode -->
+    <div class="top-cat-strip" id="topCatStrip"></div>
+
     <div class="main-area">
       <div class="player-stage" id="playerStage">
         <video id="videoPlayer" playsinline webkit-playsinline autoplay controlslist="nodownload"></video>
         <div id="brightness-overlay"></div>
         <div class="gesture-hud" id="gestureHud"></div>
 
-        <div class="quick-drawer" id="quickDrawer"></div>
+        <!-- Fullscreen-only left channels panel (max 50% width) -->
+        <div class="fs-channels-panel" id="fsChannelsPanel">
+          <div class="fs-panel-top">
+            <span style="font-size:12px;font-weight:800;">Kanallar</span>
+            <button class="fs-cat-trigger" id="fsOpenCatBtn">☰ Kategoriler</button>
+          </div>
+          <div id="fsChannelItems"></div>
+        </div>
+
+        <!-- Fullscreen-only category drawer opened when categories is pressed -->
+        <aside class="fs-cat-drawer" id="fsCatDrawer">
+          <div class="fs-panel-top">
+            <span style="font-size:12px;font-weight:800;">Kategoriler</span>
+            <button class="fs-cat-trigger" id="fsCloseCatBtn">‹ Kanallar</button>
+          </div>
+          <div id="fsCategoryItems"></div>
+        </aside>
 
         <div class="player-controls-overlay" id="playerControls">
           <div class="overlay-top">
             <span id="overlayTitle" style="font-size:13px;font-weight:700;text-shadow:0 1px 4px #000;">TRT 1</span>
-            <button class="icon-btn" id="exitFsBtn" style="display:none;">✕ Kapat</button>
+            <button class="icon-btn" id="exitFsBtn" style="display:none;">✕ Tam Ekrandan Çık</button>
           </div>
           <div class="overlay-bottom">
-            <button class="icon-btn" id="playPauseBtn">❚❚</button>
+            <button class="icon-btn" id="playPauseBtn" type="button">❚❚</button>
             <input type="range" class="seek-bar" id="seekBar" min="0" max="100" value="0" step="0.1" />
-            <button class="icon-btn" id="muteBtn">🔊</button>
-            <button class="icon-btn" id="fsBtn">⛶</button>
+            <button class="icon-btn" id="muteBtn" type="button">🔊</button>
+            <button class="icon-btn" id="fsBtn" type="button">⛶</button>
           </div>
         </div>
       </div>
 
       <section class="channels-section" id="channelsSection">
         <div class="sticky-home-bar">
-          <button class="left-arrow-btn" id="channelLeftArrowBtn" title="Kategorileri Aç">›</button>
-          <button class="btn btn-primary" id="stickyHomeBtn" title="Ana Sayfa">🏠</button>
+          <button class="btn btn-primary" id="stickyHomeBtn" title="Ana Sayfa">🏠 Ana Sayfa</button>
           <input type="text" class="search-input" id="searchInput" placeholder="Kanal ara..." />
         </div>
         <div class="channel-list" id="channelList"></div>
       </section>
     </div>
   </div>
-
-  <!-- Category Drawer -->
-  <div class="cat-backdrop" id="catBackdrop"></div>
-  <aside class="cat-drawer" id="catDrawer">
-    <div class="cat-header">
-      <span class="cat-title">Kategoriler</span>
-      <button class="btn" id="closeCatBtn" style="padding:4px 8px;font-size:12px;">‹</button>
-    </div>
-    <div id="categoryButtons"></div>
-  </aside>
 
   <!-- Upload Modal -->
   <div class="modal-backdrop" id="uploadModal">
@@ -623,1040 +672,7 @@
   <script>
     const STORAGE_KEY_CUSTOM_M3U = "custom_tv_m3u_v1";
 
-    const DEFAULT_CHANNELS = [
-  {
-    "name": "TRT 1",
-    "url": "https://trt.daioncdn.net/trt-1/master.m3u8?app=web",
-    "logo": "http://assets.tvcdn.net/1045ea2f-2453-451d-a55f-ba17539641dd.png",
-    "group": "Ulusal"
-  },
-  {
-    "name": "ATV",
-    "url": "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_1080p.m3u8",
-    "logo": "http://assets.tvcdn.net/89a47b4b-5d20-4248-9f4c-a3d2756072dd.png",
-    "group": "Ulusal"
-  },
-  {
-    "name": "Show TV",
-    "url": "https://ciner.daioncdn.net/showtv/showtv.m3u8?ce=3&app=4bc856ef-4c68-4a94-bc87-37dfaaa66558",
-    "logo": "http://assets.tvcdn.net/9d873881-bb5e-40f0-88db-8c47aa215e5a.png",
-    "group": "Ulusal"
-  },
-  {
-    "name": "Star TV",
-    "url": "http://dygvideo.dygdigital.com/live/hls/startv4puhu?m3u8",
-    "logo": "http://assets.tvcdn.net/0c5204fb-e613-4084-b300-8cdcc46309f9.png",
-    "group": "Ulusal"
-  },
-  {
-    "name": "Kanal D",
-    "url": "http://live.duhnet.tv/S2/HLS_LIVE/kanalddainp/playlist.m3u8",
-    "logo": "http://assets.tvcdn.net/a06096dc-fd5e-4103-bfb4-83e612df23ec.png",
-    "group": "Ulusal"
-  },
-  {
-    "name": "Now TV",
-    "url": "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv.m3u8",
-    "logo": "http://assets.tvcdn.net/80eb8816-1855-41f5-9002-7a05cc93fe4f.png",
-    "group": "Ulusal"
-  },
-  {
-    "name": "TV8",
-    "url": "https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788",
-    "logo": "http://assets.tvcdn.net/f91342d2-bcae-4ee0-a6f8-76a8d32b891b.png",
-    "group": "Ulusal"
-  },
-  {
-    "name": "TV8 5",
-    "url": "https://tv8.daioncdn.net/tv8bucuk/tv8bucuk.m3u8?app=tv8bucuk_web",
-    "logo": "https://i.ibb.co/dgj3MTh/tv85.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Kanal 7",
-    "url": "https://kanal7-live.daioncdn.net/kanal7/kanal7.m3u8",
-    "logo": "http://assets.tvcdn.net/1125734c-3525-4390-b8ed-c50380c70e4d.png",
-    "group": "Ulusal"
-  },
-  {
-    "name": "FLASH HABER",
-    "url": "https://flashhaber-live.ercdn.net/flashhaber/flashhaber.m3u8",
-    "logo": "https://i.ibb.co/F5FcvbZ/flash4ok.png",
-    "group": "Genel"
-  },
-  {
-    "name": "A2",
-    "url": "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/a2tv/a2tv.m3u8",
-    "logo": "http://assets.tvcdn.net/9db055df-4bc8-4a68-b0fd-766a5a3113bc.png",
-    "group": "Eglence"
-  },
-  {
-    "name": "TEVE2",
-    "url": "http://live.duhnet.tv/S2/HLS_LIVE/teve2np/playlist.m3u8",
-    "logo": "http://assets.tvcdn.net/4cad68c0-fa2c-4b84-a1c2-1f0704eca7a4.png",
-    "group": "Eglence"
-  },
-  {
-    "name": "DMAX",
-    "url": "http://dygvideo.dygdigital.com/live/hls/dmaxdai?m3u8",
-    "logo": "http://assets.tvcdn.net/32da9e04-0514-4e3c-b8e1-854f1fc175ed.png",
-    "group": "Eglence"
-  },
-  {
-    "name": "TLC",
-    "url": "http://dygvideo.dygdigital.com/live/hls/tlctvdai?m3u8",
-    "logo": "http://assets.tvcdn.net/9871d781-b961-45cc-a287-c304f02bef1d.png",
-    "group": "Eglence"
-  },
-  {
-    "name": "TRT Turk",
-    "url": "https://tv-trtturk.medya.trt.com.tr/master.m3u8",
-    "logo": "http://assets.tvcdn.net/fbaaa75c-0a2d-4ed6-b498-d32a59ddb899.png",
-    "group": "Ulusal"
-  },
-  {
-    "name": "TRT Haber",
-    "url": "https://tv-trthaber.medya.trt.com.tr/master.m3u8",
-    "logo": "http://assets.tvcdn.net/ecbd3154-e8e7-44d7-bcbd-a9bcac9df4de.png",
-    "group": "Haber"
-  },
-  {
-    "name": "TGRT Haber",
-    "url": "https://canli.tgrthaber.com/tgrt.m3u8",
-    "logo": "https://i.imgur.com/PrxwKDw.png",
-    "group": "Haber"
-  },
-  {
-    "name": "Beyaz TV",
-    "url": "https://beyaztv-live.daioncdn.net/beyaztv/beyaztv.m3u8",
-    "logo": "http://assets.tvcdn.net/60d7aaf4-817b-46be-bbab-68f8b30de8fb.png",
-    "group": "Haber"
-  },
-  {
-    "name": "Haberturk",
-    "url": "https://tv.ensonhaber.com/haberturk/haberturk.m3u8",
-    "logo": "http://assets.tvcdn.net/9fbfa842-0fff-488a-aab7-d534dbbfe8a9.png",
-    "group": "Haber"
-  },
-  {
-    "name": "Haber Global",
-    "url": "https://tv.ensonhaber.com/haberglobal/haberglobal.m3u8",
-    "logo": "http://assets.tvcdn.net/d7e11245-3318-4cfd-bd1c-bdbb03d4c76a.png",
-    "group": "Haber"
-  },
-  {
-    "name": "Halk TV",
-    "url": "https://halktv-live.daioncdn.net/halktv/halktv.m3u8",
-    "logo": "http://assets.tvcdn.net/f0bcd016-8730-4700-9156-d6b678f8e554.png",
-    "group": "Haber"
-  },
-  {
-    "name": "NTV",
-    "url": "http://dygvideo.dygdigital.com/live/hls/ntv4puhu?m3u8",
-    "logo": "http://assets.tvcdn.net/b2aa3114-53bd-4ff5-81ed-af75a28e651f.png",
-    "group": "Haber"
-  },
-  {
-    "name": "ULKE TV",
-    "url": "https://livetv.radyotvonline.net/kanal7live/ulketv/playlist.m3u8",
-    "logo": "https://i.imgur.com/wdWR7Qk.png",
-    "group": "Haber"
-  },
-  {
-    "name": "24 TV",
-    "url": "https://tv.ensonhaber.com/tv24/tv24.m3u8",
-    "logo": "http://assets.tvcdn.net/49267a8f-6313-43f9-bab4-9d5f109bad1b.png",
-    "group": "Haber"
-  },
-  {
-    "name": "360 TV",
-    "url": "https://turkmedya-live.ercdn.net/tv360/tv360.m3u8",
-    "logo": "http://assets.tvcdn.net/e1c3f150-4f79-4ac4-a893-4cc1144eb2d5.png",
-    "group": "Haber"
-  },
-  {
-    "name": "TVNET",
-    "url": "https://tvnet-live.lg.mncdn.com/tvnet/tvnet/playlist.m3u8",
-    "logo": "http://assets.tvcdn.net/542d8afd-1bf7-44bd-8dfe-0b8e9ea2d3ec.png",
-    "group": "Haber"
-  },
-  {
-    "name": "CNBC-E",
-    "url": "https://hnpsechtsc.turknet.ercdn.net/xpnvudnlsv/cnbc-e/cnbc-e.m3u8",
-    "logo": "https://i.ibb.co/kcpSwmK/cnbce.png",
-    "group": "Haber"
-  },
-  {
-    "name": "Ekol Haber",
-    "url": "https://ekoltv-live.ercdn.net/ekoltv/ekoltv.m3u8",
-    "logo": "https://i.ibb.co/Ln92Dj2/Ekoltv.png",
-    "group": "Haber"
-  },
-  {
-    "name": "Benguturk TV",
-    "url": "https://tv.ensonhaber.com/benguturk/benguturk.m3u8",
-    "logo": "http://assets.tvcdn.net/a8fd43de-872a-4e58-9f07-ff22d21a6c24.png",
-    "group": "Haber"
-  },
-  {
-    "name": "TBMM TV",
-    "url": "https://meclistv-live.ercdn.net/meclistv/meclistv.m3u8",
-    "logo": "http://assets.tvcdn.net/370c4e6f-8d30-400c-b298-c6a37b19e5dd.png",
-    "group": "Haber"
-  },
-  {
-    "name": "DHA Canli",
-    "url": "https://603c568fccdf5.streamlock.net/live/dhaweb1_C5efC/playlist.m3u8",
-    "logo": "http://assets.tvcdn.net/773ca7a4-b658-4d6d-8836-e13e582c4229.png",
-    "group": "Haber"
-  },
-  {
-    "name": "Bloomberg HT",
-    "url": "https://ciner.daioncdn.net/bloomberght/bloomberght.m3u8",
-    "logo": "http://assets.tvcdn.net/2a1808ad-733e-4223-a8b3-34be18ef21f9.png",
-    "group": "Haber"
-  },
-  {
-    "name": "Guneydogu TV",
-    "url": "https://edge1.socialsmart.tv/gtv/bant1/playlist.m3u8",
-    "logo": "https://i.imgur.com/JT5pp3Y.png",
-    "group": "Haber"
-  },
-  {
-    "name": "Bursa AS TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_astv/astv/playlist.m3u8",
-    "logo": "https://asset.artidijitalmedya.com/image/188x188/channels/v1/logo_13.png",
-    "group": "Haber"
-  },
-  {
-    "name": "TürkHaber",
-    "url": "https://edge1.socialsmart.tv/turkhaber/bant1/playlist.m3u8",
-    "logo": "https://i.imgur.com/2AcRKdL.png",
-    "group": "Haber"
-  },
-  {
-    "name": "Life TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_lifetv/lifetv/playlist.m3u8",
-    "logo": "https://i.imgur.com/lWeJxm0.png",
-    "group": "Haber"
-  },
-  {
-    "name": "Finans Turk TV",
-    "url": "https://yayin30.haber100.com/live/finansturk/playlist.m3u8",
-    "logo": "https://i.ibb.co/wBwmB1T/iY0osc7.png",
-    "group": "Haber"
-  },
-  {
-    "name": "Haber61 TV",
-    "url": "https://cdn-haber61tv.yayin.com.tr/haber61tv/smil:haber61tv.smil/index.m3u8",
-    "logo": "https://i.imgur.com/2a2XUKl.png",
-    "group": "Haber"
-  },
-  {
-    "name": "Kanal Plus",
-    "url": "https://live.artidijitalmedya.com/artidijital_kanalplus/kanalplus/mpeg/playlist.m3u8",
-    "logo": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTmKvcb3vDHPg6_2c-ELEPWT1jFaT0VJESoJZGEtqkanDb7IDxksVAN57Xj&s=10",
-    "group": "Haber"
-  },
-  {
-    "name": "TRT Belgesel",
-    "url": "https://tv-trtbelgesel.medya.trt.com.tr/master.m3u8",
-    "logo": "http://assets.tvcdn.net/1da7293b-5598-4e00-a5f8-3bd327af9467.png",
-    "group": "Belgesel"
-  },
-  {
-    "name": "GZT",
-    "url": "https://gzttv-live.lg.mncdn.com/gzttv/gzttv/playlist.m3u8",
-    "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/GZT_logo.svg/960px-GZT_logo.svg.png",
-    "group": "Belgesel"
-  },
-  {
-    "name": "TRT 2",
-    "url": "https://tv-trt2.medya.trt.com.tr/master.m3u8",
-    "logo": "http://assets.tvcdn.net/7bab6062-acec-4452-a419-345ab95f24e9.png",
-    "group": "Eglence"
-  },
-  {
-    "name": "TRT Avaz",
-    "url": "https://tv-trtavaz.medya.trt.com.tr/master.m3u8",
-    "logo": "http://assets.tvcdn.net/53dd1d5f-aa72-4bea-91d0-8c2d00783367.png",
-    "group": "Eglence"
-  },
-  {
-    "name": "Cine 1 TV",
-    "url": "http://canliyayin.cine1.com.tr/memfs/cbaef080-a742-4644-9e9e-2b9f6a5103c3.m3u8",
-    "logo": "https://www.lyngsat.com/logo/tv/cc/cine-1-tr.png",
-    "group": "Eglence"
-  },
-  {
-    "name": "Ciftci TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_ciftcitv/ciftcitv/playlist.m3u8",
-    "logo": "https://i.imgur.com/CLzP4vL.png",
-    "group": "Eglence"
-  },
-  {
-    "name": "Tivi 6",
-    "url": "https://live.artidijitalmedya.com/artidijital_tivi6/tivi6/playlist.m3u8",
-    "logo": "https://i.imgur.com/Mbi0jbz.png",
-    "group": "Eglence"
-  },
-  {
-    "name": "Meltem TV",
-    "url": "https://vhxyrsly.rocketcdn.com/meltemtv/playlist.m3u8",
-    "logo": "https://i.imgur.com/C3m6w5S.png",
-    "group": "Eglence"
-  },
-  {
-    "name": "Bric ve Satranc TV",
-    "url": "http://139.162.182.79/live/test/index.m3u8",
-    "logo": "https://i.imgur.com/TXDV1ty.png",
-    "group": "Eglence"
-  },
-  {
-    "name": "Tempo TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_tempotv/tempotv/playlist.m3u8",
-    "logo": "https://i.imgur.com/tZpx32y.png",
-    "group": "Eglence"
-  },
-  {
-    "name": "Rize Turk",
-    "url": "https://yayin.rizeturk.com:3777/hybrid/play.m3u8",
-    "logo": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSslo-WVC36wAus945f-OJIAb0_xnH1H70lhSTMtEGvVGpqeUMzjpfadUmv&s=10",
-    "group": "Eglence"
-  },
-  {
-    "name": "Vuslat TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_vuslattv/vuslattv/playlist.m3u8",
-    "logo": "https://vuslattv.com.tr/uploads/logo/logo_66bdb4352c7ab7-60769650.png",
-    "group": "Eglence"
-  },
-  {
-    "name": "Tabii TV",
-    "url": "https://ceokzokgtd.erbvr.com/tabiitv/tabiitv_1080p.m3u8?sid=IUlyczhCBES7nvvwJSIycw&bvr_flags=10&bvr_ch=tabiitv&bvr_bw=2800000",
-    "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Tabii_logo.svg/1024px-Tabii_logo.svg.png",
-    "group": "Film"
-  },
-  {
-    "name": "Film Screen HD",
-    "url": "https://edge-e3.evrideo.tv/f2dcbecf-5af0-47db-a82e-032112050a23_1000027346_HLS/manifest.m3u8",
-    "logo": "https://feo.kablowebtv.com/resize/168A635D265A4328C2883FB4CD8FF/0/0/Vod/HLS/7d58e86c-d38e-4ef5-8ee0-fda0a7e65914.png",
-    "group": "Film"
-  },
-  {
-    "name": "Cinex TV",
-    "url": "https://gcinemahls.wns.live/hls/stream.m3u8",
-    "logo": "",
-    "group": "Film"
-  },
-  {
-    "name": "Dizi TV",
-    "url": "https://playlist.fasttvcdn.com/pl/rfrk9821hdy9dayo8wfyha/dizi-tv/playlist/0.m3u8",
-    "logo": "https://upload.wikimedia.org/wikipedia/tr/d/d5/Dizi_TV_logosu.jpg?utm_source=tr.wikipedia.org&utm_campaign=index&utm_content=original",
-    "group": "Film"
-  },
-  {
-    "name": "Isvicre TV",
-    "url": "https://i41.ozelip.com:3269/hybrid/play.m3u8",
-    "logo": "https://isvicretv.com/upload/tema/20150623__1150018573.jpg",
-    "group": "Film"
-  },
-  {
-    "name": "SDM Sinema",
-    "url": "https://host.onlineradyotv.net:8081/sdmtv/tracks-v1a1/mono.m3u8",
-    "logo": "https://e7.pngegg.com/pngimages/879/420/png-clipart-film-video-production-television-graphy-cine-miscellaneous-label-thumbnail.png",
-    "group": "Film"
-  },
-  {
-    "name": "Luys TV",
-    "url": "https://b01c02nl.mediatriple.net/videoonlylive/mtpayqrfkgirxelive/broadcast_5e91c5ac96898.smil/playlist.m3u8",
-    "logo": "https://i.imgur.com/9EruWIQ.png",
-    "group": "Kultur"
-  },
-  {
-    "name": "Kanal Urfa",
-    "url": "https://edge1.socialsmart.tv/kanalurfa/bant1/playlist.m3u8",
-    "logo": "https://play-lh.googleusercontent.com/YR8vzJ2gDGS7UAKH8EJ6W2Uhoaufn_LZU59z8EniwXMtUg_X9yZupy8gf44ODA2y0B1yNWL-srLnk8X7Nvi5gg",
-    "group": "Kultur"
-  },
-  {
-    "name": "Metropol TV",
-    "url": "https://edge1.socialsmart.tv/metropoltv/smil/metropoltv/bant1/chunks.m3u8?app=supersatforum",
-    "logo": "https://yt3.googleusercontent.com/a9TYla47MLvia2rJRklUjSq_bjsa3O-Pck4j63QqdvIpsYSwYGlZGv2YZjTDkcyB-NI8j_h-=s900-c-k-c0x00ffffff-no-rj",
-    "group": "Kultur"
-  },
-  {
-    "name": "UrFanatik TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_urfanatiktv/urfanatiktv/playlist.m3u8",
-    "logo": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRChDRMrlrOd1wzKY8yfYi6zxKF9aQUOK1U73hP6dybGw&s=10",
-    "group": "Kultur"
-  },
-  {
-    "name": "Edessa TV",
-    "url": "https://canli.edessatv.com/hls/stream.m3u8",
-    "logo": "https://i.imgur.com/rhU6j9I.png",
-    "group": "Egitim"
-  },
-  {
-    "name": "Fortuna TV",
-    "url": "https://edge1.socialsmart.tv/ftvturk/bant1/playlist.m3u8",
-    "logo": "https://i.imgur.com/ZbUSlOC.png",
-    "group": "Yasam Tarzi"
-  },
-  {
-    "name": "Sercem TV",
-    "url": "https://canli.sercemtv.com.tr/hls/0/stream.m3u8",
-    "logo": "https://sercemtv.com.tr/sercemlogo.jpg",
-    "group": "Genel"
-  },
-  {
-    "name": "Aksu TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_aksutv/aksutv/playlist.m3u8",
-    "logo": "https://i.imgur.com/mgDCKiy.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Er TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_ertv_new/ertv/playlist.m3u8",
-    "logo": "https://i.imgur.com/VDGEPrD.png",
-    "group": "Genel"
-  },
-  {
-    "name": "ES TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_estv/estv/playlist.m3u8",
-    "logo": "https://i.imgur.com/epAEBrp.png",
-    "group": "Genel"
-  },
-  {
-    "name": "ETV Kayseri",
-    "url": "https://live.artidijitalmedya.com/artidijital_etv/etv/playlist.m3u8",
-    "logo": "https://yt3.googleusercontent.com/ytc/AIdro_msPtG6zfPKIJIIdvG4dehXLoVoXcHM2-2HL9YxsNYzGQ=s512-c-k-c0x00ffffff-no-rj",
-    "group": "Genel"
-  },
-  {
-    "name": "ETV Manisa",
-    "url": "https://edge1.socialsmart.tv/manisaetv/bant1/playlist.m3u8",
-    "logo": "https://i.ibb.co/QKXtdkz/sOd3INg.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Erzurum Web TV",
-    "url": "https://win29.yayin.com.tr/erzurumwebtv/erzurumwebtv/iptvdelisi.m3u8",
-    "logo": "https://i.imgur.com/HF7N4Li.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Hunat TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_hunattv/hunattv/playlist.m3u8",
-    "logo": "https://i.imgur.com/NrxHGnb.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Icel TV",
-    "url": "https://edge1.socialsmart.tv/iceltv/bant1/playlist.m3u8",
-    "logo": "https://i.imgur.com/CGwImKv.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Ilke TV",
-    "url": "https://stream.ilketv.com.tr/hls/ilkecanli.m3u8",
-    "logo": "https://ilketv.com.tr/wp-content/uploads/2024/06/logo.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Kanal 3",
-    "url": "https://live.artidijitalmedya.com/artidijital_kanal3/kanal3/playlist.m3u8",
-    "logo": "https://i.imgur.com/eXErSv0.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Kanal 12",
-    "url": "https://live.artidijitalmedya.com/artidijital_kanal12/kanal12/playlist.m3u8",
-    "logo": "https://i.imgur.com/51xCkXG.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Kanal 15",
-    "url": "https://live.artidijitalmedya.com/artidijital_kanal15/kanal15/playlist.m3u8",
-    "logo": "https://i.imgur.com/wb1Cdc9.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Kanal 23",
-    "url": "https://live.artidijitalmedya.com/artidijital_kanal23/kanal23/playlist.m3u8",
-    "logo": "https://i.imgur.com/3br8RCq.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Kanal 26",
-    "url": "https://live.artidijitalmedya.com/artidijital_kanal26/kanal26/playlist.m3u8",
-    "logo": "https://i.imgur.com/Mr7XPii.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Kanal 32",
-    "url": "https://edge1.socialsmart.tv/kanal32/bant1/playlist.m3u8",
-    "logo": "",
-    "group": "Genel"
-  },
-  {
-    "name": "Kanal 33",
-    "url": "https://edge1.socialsmart.tv/kanal33/bant1/playlist.m3u8",
-    "logo": "https://i.imgur.com/5WYaoFZ.png",
-    "group": "Genel"
-  },
-  {
-    "name": "KANAL 58",
-    "url": "https://live.artidijitalmedya.com/artidijital_kanal58/kanal58/playlist.m3u8",
-    "logo": "https://i.imgur.com/Rgc66sv.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Kanal Firat",
-    "url": "https://live.artidijitalmedya.com/artidijital_kanalfirat/kanalfirat/playlist.m3u8",
-    "logo": "https://i.imgur.com/3o8Rokp.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Kanal V",
-    "url": "https://live.artidijitalmedya.com/artidijital_kanalv/kanalv/playlist.m3u8",
-    "logo": "https://i.imgur.com/7RNjTno.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Kay TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_kaytv/kaytv/playlist.m3u8",
-    "logo": "https://i.imgur.com/MymuDJ1.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Kent Türk TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_kentturktv/kentturktv/playlist.m3u8",
-    "logo": "https://i.imgur.com/FQKPjsm.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Kocaeli TV",
-    "url": "https://edge.taksimbilisim.com/kocaelitv/bant1/playlist.m3u8",
-    "logo": "https://i.imgur.com/LeTP4zq.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Konya Olay TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_konyaolaytv/konyaolaytv/playlist.m3u8",
-    "logo": "https://www.konyaolaytv.com/upload/tema/20230307__5154687762.jpg",
-    "group": "Genel"
-  },
-  {
-    "name": "Line TV",
-    "url": "https://edge1.socialsmart.tv/linetv/bant1/playlist.m3u8",
-    "logo": "https://i.imgur.com/6GNp7f8.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Mavi Karadeniz MK TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_mavikaradeniz/mavikaradeniz/playlist.m3u8",
-    "logo": "https://i.imgur.com/wyWappU.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Mercan TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_mercantv/mercantv/playlist.m3u8",
-    "logo": "https://i.imgur.com/3CWV8bS.png",
-    "group": "Genel"
-  },
-  {
-    "name": "MTurk TV",
-    "url": "https://edge1.socialsmart.tv/muglaturk/bant1/playlist.m3u8",
-    "logo": "https://i.imgur.com/xj1gvrq.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Ton TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_tontv/tontv/playlist.m3u8",
-    "logo": "https://i.imgur.com/f0Soeob.png",
-    "group": "Genel"
-  },
-  {
-    "name": "TV 1",
-    "url": "https://edge1.socialsmart.tv/tv1/bant1/playlist.m3u8",
-    "logo": "https://i.imgur.com/8CtrYVb.png",
-    "group": "Genel"
-  },
-  {
-    "name": "TV4",
-    "url": "https://turkmedya-live.ercdn.net/tv4/tv4.m3u8",
-    "logo": "https://i.imgur.com/UpsQsbd.png",
-    "group": "Genel"
-  },
-  {
-    "name": "TV 41",
-    "url": "https://live.artidijitalmedya.com/artidijital_tv41/tv41/playlist.m3u8",
-    "logo": "https://i.imgur.com/6T472LM.png",
-    "group": "Genel"
-  },
-  {
-    "name": "TV 42",
-    "url": "https://canli.tv42.com.tr/memfs/d936e417-c4bd-4d42-89a2-02f289892d1d.m3u8",
-    "logo": "https://www.tv42.com.tr/logo.png",
-    "group": "Genel"
-  },
-  {
-    "name": "TV 52",
-    "url": "https://edge1.socialsmart.tv/tv52/bant1/playlist.m3u8",
-    "logo": "https://i.imgur.com/k4R5CzO.png",
-    "group": "Genel"
-  },
-  {
-    "name": "TV 264",
-    "url": "https://b01c02nl.mediatriple.net/videoonlylive/mtdxkkitgbrckilive/broadcast_5ee244263fd6d.smil/playlist.m3u8",
-    "logo": "https://i.imgur.com/tudXdOZ.png",
-    "group": "Genel"
-  },
-  {
-    "name": "TV Den",
-    "url": "http://canli.tvden.com.tr/hls/live.m3u8",
-    "logo": "https://i.imgur.com/Uhg95Ze.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Urfa Natik TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_urfanatiktv/urfanatiktv/playlist.m3u8",
-    "logo": "https://i.imgur.com/8KO0uxn.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Van 65 TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_van65/van65/playlist.m3u8",
-    "logo": "https://van65tv.com/assets/images/logo/logo.png",
-    "group": "Genel"
-  },
-  {
-    "name": "ATV Alanya",
-    "url": "https://cdn-alanyatv.yayin.com.tr/alanyatv/alanyatv/playlist.m3u8",
-    "logo": "https://i.imgur.com/bUwarR0.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Bir TV",
-    "url": "https://edge.taksimbilisim.com/birtv/bant1/playlist.m3u8",
-    "logo": "https://birtv.tv/assets/upload/637f83951df60.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Cay TV",
-    "url": "https://edge1.socialsmart.tv/caytv/bant1/playlist.m3u8",
-    "logo": "https://i.imgur.com/ndupxwu.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Sun RTV",
-    "url": "https://live.artidijitalmedya.com/artidijital_sunrtv/sunrtv/playlist.m3u8",
-    "logo": "https://i.imgur.com/64tph9N.png",
-    "group": "Genel"
-  },
-  {
-    "name": "On4 TV",
-    "url": "https://edge1.socialsmart.tv/on4/bant1/playlist.m3u8",
-    "logo": "https://i.imgur.com/qGRa1KI.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Deniz Postası TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_denizpostasi/denizpostasi/playlist.m3u8",
-    "logo": "https://i.imgur.com/Mm8hdfx.png",
-    "group": "Genel"
-  },
-  {
-    "name": "BRTV",
-    "url": "https://live.artidijitalmedya.com/artidijital_brtv/brtv/playlist.m3u8",
-    "logo": "https://i.imgur.com/U3qlEAp.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Alanya Posta TV",
-    "url": "https://api-tv3.yayin.com.tr/postatv/postatv/playlist.m3u8",
-    "logo": "https://i.imgur.com/a3w9eFe.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Altas TV",
-    "url": "https://edge1.socialsmart.tv/altastv/bant1/playlist.m3u8",
-    "logo": "https://i.imgur.com/XaJ7fp6.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Anadolu Net TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_anadolunet/anadolunet/playlist.m3u8",
-    "logo": "https://www.anadolunettv.com/d/r/logo.png",
-    "group": "Genel"
-  },
-  {
-    "name": "ARAS TV",
-    "url": "http://1.rtmp.org/tv217/yayin.stream/playlist.m3u8",
-    "logo": "https://i.imgur.com/JsDCyWG.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Afroturk TV",
-    "url": "https://edge.socialsmart.tv/naturaltv/bant1/playlist.m3u8",
-    "logo": "https://i.imgur.com/fWlLvRA.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Olay Turk TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_olayturk/olayturk/playlist.m3u8",
-    "logo": "https://i.imgur.com/e9ca6gc.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Sat 7 Turk",
-    "url": "https://live.artidijitalmedya.com/artidijital_sat7turk/sat7turk/playlist.m3u8",
-    "logo": "https://i.imgur.com/cKQIK4i.png",
-    "group": "Genel"
-  },
-  {
-    "name": "TRT Kurdî",
-    "url": "https://tv-trtkurdi.medya.trt.com.tr/master.m3u8",
-    "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/TRT_Kurd%C3%AE_logo.svg/960px-TRT_Kurd%C3%AE_logo.svg.png",
-    "group": "Genel"
-  },
-  {
-    "name": "Mekke TV Canli",
-    "url": "https://live.kwikmotion.com/sbrksaquranradiolive/srpksaquranradio/playlist.m3u8",
-    "logo": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQJCVPXXnt4LxrLpCI6sRKfYu0bZkjHUg1WkQ&s",
-    "group": "Dini"
-  },
-  {
-    "name": "Medine TV",
-    "url": "https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/saudi_sunnah-avc1_600000=2-mp4a_145600_ara=3.m3u8",
-    "logo": "https://e7.pngegg.com/pngimages/758/259/png-clipart-medina-mecca-television-channel-streaming-media-others-miscellaneous-television.png",
-    "group": "Dini"
-  },
-  {
-    "name": "DIYANET TV",
-    "url": "https://eustr73.mediatriple.net/videoonlylive/mtikoimxnztxlive/broadcast_5e3bf95a47e07.smil/playlist.m3u8",
-    "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Diyanet_TV_logo.svg/512px-Diyanet_TV_logo.svg.png",
-    "group": "Dini"
-  },
-  {
-    "name": "DOST TV",
-    "url": "https://dost.stream.emsal.im/tv/live.m3u8",
-    "logo": "https://dosttv.com/wp-content/uploads/2022/02/dost_logo.png",
-    "group": "Dini"
-  },
-  {
-    "name": "Semarkand TV",
-    "url": "https://b01c02nl.mediatriple.net/videoonlylive/mtisvwurbfcyslive/broadcast_58d915bd40efc.smil/playlist.m3u8",
-    "logo": "https://i.imgur.com/UVGGrQd.png",
-    "group": "Dini"
-  },
-  {
-    "name": "Vav TV",
-    "url": "https://playlist.fasttvcdn.com/pl/rfrk9821hdy9dayo8wfyha/kltr-sanat-tv/playlist.m3u8",
-    "logo": "https://i.imgur.com/jw0gB8L.png",
-    "group": "Dini"
-  },
-  {
-    "name": "Ikra (Diyar) TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_diyartv/diyartv/playlist.m3u8",
-    "logo": "https://i.imgur.com/qWkHjRA.png",
-    "group": "Dini"
-  },
-  {
-    "name": "Al-Zahra TV Turk",
-    "url": "https://live.al-zahratv.com/live/playlist.m3u8",
-    "logo": "https://i.imgur.com/QEHKGnG.png",
-    "group": "Dini"
-  },
-  {
-    "name": "Rehber TV",
-    "url": "https://cdn4.yayin.com.tr/rehbertv/tracks-v1a1/mono.m3u8",
-    "logo": "https://i.imgur.com/fpkaw78.png",
-    "group": "Dini"
-  },
-  {
-    "name": "Lalegul TV",
-    "url": "https://lbl.netmedya.net/hls/lalegultv.m3u8",
-    "logo": "https://i.imgur.com/wwCysFs.png",
-    "group": "Dini"
-  },
-  {
-    "name": "Mukabele TV",
-    "url": "https://playlist.fasttvcdn.com/pl/rfrk9821hdy9dayo8wfyha/mukabele-tv/playlist.m3u8",
-    "logo": "",
-    "group": "Dini"
-  },
-  {
-    "name": "A Spor",
-    "url": "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/aspor/aspor_720p.m3u8",
-    "logo": "http://assets.tvcdn.net/14f4941c-00e7-4662-9a21-8203dc37b51a.png",
-    "group": "Spor"
-  },
-  {
-    "name": "TRT Spor Yildiz",
-    "url": "https://tv-trtspor2.medya.trt.com.tr/master.m3u8",
-    "logo": "http://assets.tvcdn.net/27f74187-ef2a-4928-9515-77422081119c.png",
-    "group": "Spor"
-  },
-  {
-    "name": "S Sport",
-    "url": "https://corestream.siteyaptim.live/s-sport/index.m3u8",
-    "logo": "https://upload.wikimedia.org/wikipedia/commons/a/a9/S_Sport_logo1.png",
-    "group": "Spor"
-  },
-  {
-    "name": "S Sport 2",
-    "url": "https://corestream.siteyaptim.live/s-sport2/index.m3u8",
-    "logo": "https://i.imgur.com/2jIItAy.png",
-    "group": "Spor"
-  },
-  {
-    "name": "FB TV",
-    "url": "http://1hskrdto.rocketcdn.com/fenerbahcetv.smil/playlist.m3u8",
-    "logo": "https://i.imgur.com/qBVqtYd.png",
-    "group": "Spor"
-  },
-  {
-    "name": "HT Spor",
-    "url": "https://ciner-live.ercdn.net/htspor/htspor.m3u8",
-    "logo": "https://i.ibb.co/F0Tsz1v/htsportr.png",
-    "group": "Spor"
-  },
-  {
-    "name": "Ekol Sports",
-    "url": "https://ekoltv-live.ercdn.net/ekolsport/ekolsport.m3u8",
-    "logo": "https://i.ibb.co/Y4tR1tTm/Ekolsports.jpg",
-    "group": "Spor"
-  },
-  {
-    "name": "TJK TV",
-    "url": "https://tjktv-live.tjk.org/tjktv.m3u8",
-    "logo": "http://assets.tvcdn.net/bcbd8593-677e-438a-9077-abe1cce5ffc2.png",
-    "group": "Spor"
-  },
-  {
-    "name": "TJK TV 2",
-    "url": "https://tjktv-live.tjk.org/tjktv2/tjktv2.m3u8",
-    "logo": "http://assets.tvcdn.net/bcbd8593-677e-438a-9077-abe1cce5ffc2.png",
-    "group": "Spor"
-  },
-  {
-    "name": "TRT Muzik",
-    "url": "https://tv-trtmuzik.medya.trt.com.tr/master.m3u8",
-    "logo": "http://assets.tvcdn.net/e9efa31e-106b-40e0-ab4e-a760061c7ad6.png",
-    "group": "Muzik"
-  },
-  {
-    "name": "Power TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_powertv/powertv/playlist.m3u8",
-    "logo": "http://assets.tvcdn.net/ccb54b98-472f-4c36-a48f-46431c84ab6a.png",
-    "group": "Muzik"
-  },
-  {
-    "name": "Powerturk TV",
-    "url": "https://live.artidijitalmedya.com/artidijital_powerturktv/powerturktv/playlist.m3u8",
-    "logo": "http://assets.tvcdn.net/c866b6f0-00bd-40b9-9583-8cbdbe6a503e.png",
-    "group": "Muzik"
-  },
-  {
-    "name": "Powerturk Taptaze",
-    "url": "https://livetv.powerapp.com.tr/pturktaptaze/taptaze.smil/playlist.m3u8",
-    "logo": "http://assets.tvcdn.net/ebb82c5c-86ac-4dc5-ba78-b26e536cebf7.png",
-    "group": "Muzik"
-  },
-  {
-    "name": "Powerturk Slow",
-    "url": "https://livetv.powerapp.com.tr/pturkslow/slow.smil/playlist.m3u8",
-    "logo": "https://i.imgur.com/tQSoQXW.png",
-    "group": "Muzik"
-  },
-  {
-    "name": "Powerturk Akustik",
-    "url": "https://livetv.powerapp.com.tr/pturkakustik/akustik.smil/playlist.m3u8",
-    "logo": "https://i.imgur.com/driabBO.png",
-    "group": "Muzik"
-  },
-  {
-    "name": "Power Love",
-    "url": "https://livetv.powerapp.com.tr/plove/love.smil/playlist.m3u8",
-    "logo": "https://i.imgur.com/0RzUswR.png",
-    "group": "Muzik"
-  },
-  {
-    "name": "Power Dance",
-    "url": "https://livetv.powerapp.com.tr/dance/dance.smil/playlist.m3u8",
-    "logo": "https://i.imgur.com/QpPteBO.png",
-    "group": "Muzik"
-  },
-  {
-    "name": "Number 1 TV",
-    "url": "https://b01c02nl.mediatriple.net/videoonlylive/mtkgeuihrlfwlive/broadcast_5c9e17cd59e8b.smil/playlist.m3u8",
-    "logo": "https://i.imgur.com/02cDIBi.png",
-    "group": "Muzik"
-  },
-  {
-    "name": "Number 1 Turk",
-    "url": "https://b01c02nl.mediatriple.net/videoonlylive/mtkgeuihrlfwlive/broadcast_5c9e187770143.smil/playlist.m3u8",
-    "logo": "https://i.imgur.com/18zjk3q.png",
-    "group": "Muzik"
-  },
-  {
-    "name": "Number 1 Dance",
-    "url": "https://b01c02nl.mediatriple.net/videoonlylive/mtkgeuihrlfwlive/u_stream_5c9e2aa8acf44_1/playlist.m3u8",
-    "logo": "https://i.imgur.com/ZM4PSyq.png",
-    "group": "Muzik"
-  },
-  {
-    "name": "Number 1 Damar",
-    "url": "https://b01c02nl.mediatriple.net/videoonlylive/mtkgeuihrlfwlive/u_stream_5c9e198784bdc_1/playlist.m3u8",
-    "logo": "https://i.imgur.com/rYtbAGZ.png",
-    "group": "Muzik"
-  },
-  {
-    "name": "Number 1 Ask",
-    "url": "https://b01c02nl.mediatriple.net/videoonlylive/mtkgeuihrlfwlive/u_stream_5c9e18f9cea15_1/playlist.m3u8",
-    "logo": "http://assets.tvcdn.net/a93b01d9-2c8f-4406-b5f9-abdf2f600e79.png",
-    "group": "Muzik"
-  },
-  {
-    "name": "Kral Pop TV",
-    "url": "https://dogus.daioncdn.net/kralpoptv/kralpoptv.m3u8?app=kralpoptv_web",
-    "logo": "http://assets.tvcdn.net/61431fea-4103-46a3-9f8c-aad1504b9776.png",
-    "group": "Muzik"
-  },
-  {
-    "name": "Dream Turk",
-    "url": "https://live.duhnet.tv/S2/HLS_LIVE/dreamturknp/playlist.m3u8",
-    "logo": "http://assets.tvcdn.net/b7ff7221-f255-439d-9ee9-0f73348005b8.png",
-    "group": "Muzik"
-  },
-  {
-    "name": "Disney Jr.",
-    "url": "https://saran-live.ercdn.net/disneyjunior/index.m3u8",
-    "logo": "https://www.dsmart.com.tr/api/v1/public/images/kanallar/disneyjr.png",
-    "group": "Cocuk"
-  },
-  {
-    "name": "Minika Cocuk",
-    "url": "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/minikago_cocuk/minikago_cocuk.m3u8",
-    "logo": "https://i.imgur.com/VCywMTv.png",
-    "group": "Cocuk"
-  },
-  {
-    "name": "Minika Go",
-    "url": "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/minikago/minikago.m3u8",
-    "logo": "https://i.imgur.com/qIoipDq.png",
-    "group": "Cocuk"
-  },
-  {
-    "name": "TRT Cocuk",
-    "url": "https://tv-trtcocuk.medya.trt.com.tr/master.m3u8",
-    "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/TRT_%C3%87ocuk_logo_%282021%29.svg/512px-TRT_%C3%87ocuk_logo_%282021%29.svg.png",
-    "group": "Cocuk"
-  },
-  {
-    "name": "TRT Diyanet Cocuk",
-    "url": "https://tv-trtdiyanetcocuk.medya.trt.com.tr/master.m3u8",
-    "logo": "https://i.imgur.com/8PmXz9t.png",
-    "group": "Cocuk"
-  },
-  {
-    "name": "TRT EBA TV",
-    "url": "https://tv-e-okul01.medya.trt.com.tr/master.m3u8",
-    "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/TRT_EBA_TV_logo.svg/400px-TRT_EBA_TV_logo.svg.png",
-    "group": "Cocuk"
-  },
-  {
-    "name": "Zarok TV",
-    "url": "https://zindikurmanci.zaroktv.com.tr/hls/stream.m3u8",
-    "logo": "https://i.imgur.com/o0eevnb.png",
-    "group": "Cocuk - Yurt Disi"
-  },
-  {
-    "name": "Baby TV",
-    "url": "https://saran-live.ercdn.net/babytv/index.m3u8",
-    "logo": "https://i.imgur.com/4BDJ5FT.png",
-    "group": "Cocuk - Yurt Disi"
-  },
-  {
-    "name": "Persiana Turkiye",
-    "url": "https://turkhls.persiana.live/hls/stream.m3u8",
-    "logo": "https://www.lyngsat.com/logo/tv/pp/persiana-turkiye-fr.png",
-    "group": "Yurt Disi"
-  },
-  {
-    "name": "Kanal 7 Avrupa",
-    "url": "https://livetv.radyotvonline.net/kanal7live/kanal7avr/playlist.m3u8",
-    "logo": "https://i.imgur.com/wlfyj5l.png",
-    "group": "Ulusal - Yurt Disi"
-  },
-  {
-    "name": "Euro D",
-    "url": "http://live.duhnet.tv/S2/HLS_LIVE/eurodnp/playlist.m3u8",
-    "logo": "http://assets.tvcdn.net/f4a83153-48c6-4ece-8082-1b370768f88a.png",
-    "group": "Ulusal - Yurt Disi"
-  },
-  {
-    "name": "NDR TV",
-    "url": "https://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_nds/master.m3u8",
-    "logo": "https://upload.wikimedia.org/wikipedia/commons/d/de/NDR_Dachmarke.png",
-    "group": "Yurt Disi"
-  },
-  {
-    "name": "MC TV",
-    "url": "https://rrr.sz.xlcdn.com/?account=mceutv&file=mc2&type=live&service=wowza&protocol=https&output=playlist.m3u8",
-    "logo": "https://upload.wikimedia.org/wikipedia/tr/archive/c/ca/20210921131744%21MC_TV_logosu.png",
-    "group": "Yurt Disi"
-  },
-  {
-    "name": "Tagesschau TV",
-    "url": "https://tagesschau-live.ard-mcdn.de/tagesschau/live/hls/de/master.m3u8",
-    "logo": "https://upload.wikimedia.org/wikipedia/commons/2/20/Tagesschau24_Cornerlogo.png",
-    "group": "Yurt Disi"
-  },
-  {
-    "name": "Almahriah TV",
-    "url": "https://starmenajo.com/hls/almahriah/index.m3u8",
-    "logo": "https://i.imgur.com/GgEeTNr.png",
-    "group": "Yurt Disi"
-  },
-  {
-    "name": "Mekameleen TV",
-    "url": "https://mn-nl.mncdn.com/mekameleen/smil:mekameleentv.smil/playlist.m3u8",
-    "logo": "https://i.imgur.com/q7iVchl.png",
-    "group": "Yurt Disi"
-  },
-  {
-    "name": "Elsharq TV",
-    "url": "https://mn-nl.mncdn.com/elsharq_live/live/playlist.m3u8",
-    "logo": "https://i.imgur.com/8vmfZb5.png",
-    "group": "Yurt Disi"
-  },
-  {
-    "name": "Syria TV",
-    "url": "https://live.kwikmotion.com/syriatvlive/syriatv.smil/playlist_dvr.m3u8",
-    "logo": "https://i.imgur.com/FjuVuXF.jpeg",
-    "group": "Yurt Disi"
-  },
-  {
-    "name": "TRT Arabi",
-    "url": "https://tv-trtarabi.medya.trt.com.tr/master.m3u8",
-    "logo": "https://i.imgur.com/dEfI2M9.png",
-    "group": "Yurt Disi"
-  },
-  {
-    "name": "TRT World",
-    "url": "https://tv-trtworld.medya.trt.com.tr/master.m3u8",
-    "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/TRT_World.svg/512px-TRT_World.svg.png",
-    "group": "Yurt Disi"
-  },
-  {
-    "name": "4U TV",
-    "url": "https://hls.4utv.live/hls/stream.m3u8",
-    "logo": "https://i.imgur.com/PexhKwp.png",
-    "group": "Yurt Disi"
-  }
-];
+    const DEFAULT_CHANNELS = {default_channels_json};
 
     let channels = [];
     let filteredChannels = [];
@@ -1671,9 +687,12 @@
     const playerStage = document.getElementById("playerStage");
     const brightnessOverlay = document.getElementById("brightness-overlay");
     const gestureHud = document.getElementById("gestureHud");
-    const quickDrawer = document.getElementById("quickDrawer");
+    const topCatStrip = document.getElementById("topCatStrip");
+    const fsChannelsPanel = document.getElementById("fsChannelsPanel");
+    const fsChannelItems = document.getElementById("fsChannelItems");
+    const fsCatDrawer = document.getElementById("fsCatDrawer");
+    const fsCategoryItems = document.getElementById("fsCategoryItems");
     const channelListEl = document.getElementById("channelList");
-    const categoryButtonsEl = document.getElementById("categoryButtons");
     const currentChannelNameEl = document.getElementById("currentChannelName");
     const overlayTitleEl = document.getElementById("overlayTitle");
     const searchInput = document.getElementById("searchInput");
@@ -1683,61 +702,63 @@
     const fsBtn = document.getElementById("fsBtn");
     const exitFsBtn = document.getElementById("exitFsBtn");
     const seekBar = document.getElementById("seekBar");
-    const channelsSection = document.getElementById("channelsSection");
-    const catDrawer = document.getElementById("catDrawer");
-    const catBackdrop = document.getElementById("catBackdrop");
 
-    function syncAudioState() {
-      video.muted = false;
-      if (video.volume === 0) video.volume = 0.85;
-      muteBtn.textContent = "🔊";
-    }
+    function updateMuteButtonUI() {{
+      muteBtn.textContent = video.muted ? "🔇" : "🔊";
+    }}
 
-    // Ensure sound is active whenever user touches or interacts anywhere
-    document.addEventListener("pointerdown", () => {
-      if (video.muted) {
-        syncAudioState();
-      }
-    }, { passive: true });
+    function toggleMute() {{
+      video.muted = !video.muted;
+      if (!video.muted && video.volume === 0) {{
+        video.volume = 0.85;
+      }}
+      if (!video.muted && video.paused) {{
+        video.play().catch(() => {{}});
+      }}
+      updateMuteButtonUI();
+      showHud(video.muted ? "🔇 Ses Kapalı" : `🔊 Ses Açık (%${{Math.round(video.volume * 100)}})`);
+    }}
 
-    function parseM3U(text) {
+    video.addEventListener("volumechange", updateMuteButtonUI);
+
+    function parseM3U(text) {{
       if (!text || typeof text !== "string") return [];
-      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const lines = text.split(/\\r?\\n/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
-      for (let i = 0; i < lines.length; i++) {
-        if (lines[i].startsWith("#EXTINF:")) {
+      for (let i = 0; i < lines.length; i++) {{
+        if (lines[i].startsWith("#EXTINF:")) {{
           const info = lines[i];
           const url = lines[i + 1] && lines[i + 1].startsWith("http") ? lines[i + 1] : "";
-          if (url) {
+          if (url) {{
             const logoMatch = info.match(/tvg-logo="([^"]*)"/i);
             const groupMatch = info.match(/group-title="([^"]*)"/i);
             const commaIdx = info.lastIndexOf(",");
             const name = (commaIdx !== -1 ? info.slice(commaIdx + 1) : "Kanal").trim() || "Kanal";
             const logo = logoMatch ? logoMatch[1].trim() : "";
             const group = (groupMatch && groupMatch[1].trim()) ? groupMatch[1].trim() : "Genel";
-            parsed.push({ name, url, logo, group });
+            parsed.push({{ name, url, logo, group }});
             i++;
-          }
-        }
-      }
+          }}
+        }}
+      }}
       return parsed;
-    }
+    }}
 
-    function showHud(text) {
+    function showHud(text) {{
       gestureHud.textContent = text;
       gestureHud.classList.add("show");
       clearTimeout(showHud._t);
-      showHud._t = setTimeout(() => gestureHud.classList.remove("show"), 900);
-    }
+      showHud._t = setTimeout(() => gestureHud.classList.remove("show"), 950);
+    }}
 
-    function makeLogoElement(ch, className = "ch-logo-img") {
+    function makeLogoElement(ch, className = "ch-logo-img") {{
       const initials = (ch.name || "TV").replace(/[^a-zA-ZğüşöçıİĞÜŞÖÇ0-9]/g, "").slice(0, 3) || "TV";
-      if (!ch.logo) {
+      if (!ch.logo) {{
         const span = document.createElement("span");
         span.className = "logo-fallback";
         span.textContent = initials;
         return span;
-      }
+      }}
       const img = document.createElement("img");
       img.className = className;
       img.src = ch.logo;
@@ -1745,85 +766,90 @@
       img.loading = "lazy";
       img.decoding = "async";
       img.referrerPolicy = "no-referrer";
-      img.onerror = function () {
+      img.onerror = function () {{
         const span = document.createElement("span");
         span.className = "logo-fallback";
         span.textContent = initials;
         this.replaceWith(span);
-      };
+      }};
       return img;
-    }
+    }}
 
-    function openCatDrawer() {
-      catDrawer.classList.add("open");
-      catBackdrop.classList.add("open");
-      channelsSection.classList.add("categories-open");
-    }
+    function selectCategory(g) {{
+      currentGroup = g;
+      renderTopCategories();
+      renderFsCategories();
+      applyFilter();
+      fsCatDrawer.classList.remove("open");
+      channelListEl.scrollTo({{ top: 0, behavior: "smooth" }});
+    }}
 
-    function closeCatDrawer() {
-      catDrawer.classList.remove("open");
-      catBackdrop.classList.remove("open");
-      channelsSection.classList.remove("categories-open");
-    }
-
-    document.getElementById("openCatBtn").onclick = openCatDrawer;
-    document.getElementById("channelLeftArrowBtn").onclick = openCatDrawer;
-    document.getElementById("closeCatBtn").onclick = closeCatDrawer;
-    catBackdrop.onclick = closeCatDrawer;
-
-    function renderCategories() {
+    function renderTopCategories() {{
       const groups = ["Tümü", ...Array.from(new Set(channels.map(c => c.group || "Genel")))];
-      categoryButtonsEl.innerHTML = "";
-      groups.forEach(g => {
-        const btn = document.createElement("button");
-        btn.className = "cat-btn" + (g === currentGroup ? " active" : "");
+      topCatStrip.innerHTML = "";
+      groups.forEach(g => {{
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "top-cat-chip" + (g === currentGroup ? " active" : "");
         const count = g === "Tümü" ? channels.length : channels.filter(c => c.group === g).length;
-        btn.innerHTML = `<span>${g}</span><span>${count}</span>`;
-        btn.onclick = () => {
-          currentGroup = g;
-          applyFilter();
-          closeCatDrawer();
-          channelListEl.scrollTo({ top: 0, behavior: "smooth" });
-        };
-        categoryButtonsEl.appendChild(btn);
-      });
-    }
+        chip.textContent = `${{g}} (${{count}})`;
+        chip.onclick = () => selectCategory(g);
+        topCatStrip.appendChild(chip);
+      }});
+    }}
 
-    function applyFilter() {
+    function renderFsCategories() {{
+      const groups = ["Tümü", ...Array.from(new Set(channels.map(c => c.group || "Genel")))];
+      fsCategoryItems.innerHTML = "";
+      groups.forEach(g => {{
+        const item = document.createElement("div");
+        item.className = "fs-cat-item" + (g === currentGroup ? " active" : "");
+        const count = g === "Tümü" ? channels.length : channels.filter(c => c.group === g).length;
+        item.innerHTML = `<span>${{g}}</span><span>${{count}}</span>`;
+        item.onclick = (e) => {{
+          e.stopPropagation();
+          selectCategory(g);
+        }};
+        fsCategoryItems.appendChild(item);
+      }});
+    }}
+
+    function applyFilter() {{
       const q = (searchInput.value || "").toLowerCase().trim();
-      filteredChannels = channels.filter(c => {
+      filteredChannels = channels.filter(c => {{
         const groupOk = currentGroup === "Tümü" || c.group === currentGroup;
         const searchOk = !q || c.name.toLowerCase().includes(q) || c.group.toLowerCase().includes(q);
         return groupOk && searchOk;
-      });
+      }});
       renderChannelList();
-      renderQuickDrawer();
-    }
+      renderFsChannelList();
+    }}
 
-    function renderChannelList() {
+    function renderChannelList() {{
       channelListEl.innerHTML = "";
       const frag = document.createDocumentFragment();
-      filteredChannels.forEach((ch) => {
+      filteredChannels.forEach((ch) => {{
         const globalIdx = channels.indexOf(ch);
         const card = document.createElement("button");
+        card.type = "button";
         card.className = "channel-card" + (globalIdx === currentIndex ? " active" : "");
         card.appendChild(makeLogoElement(ch, "ch-logo-img"));
 
         const meta = document.createElement("div");
         meta.className = "channel-meta";
-        meta.innerHTML = `<span class="channel-name">${ch.name}</span><span class="channel-group">${ch.group}</span>`;
+        meta.innerHTML = `<span class="channel-name">${{ch.name}}</span><span class="channel-group">${{ch.group}}</span>`;
         card.appendChild(meta);
 
         card.onclick = () => playChannel(globalIdx);
         frag.appendChild(card);
-      });
+      }});
       channelListEl.appendChild(frag);
-    }
+    }}
 
-    function renderQuickDrawer() {
-      quickDrawer.innerHTML = "";
+    function renderFsChannelList() {{
+      fsChannelItems.innerHTML = "";
       const frag = document.createDocumentFragment();
-      filteredChannels.forEach((ch) => {
+      filteredChannels.forEach((ch) => {{
         const globalIdx = channels.indexOf(ch);
         const item = document.createElement("div");
         item.className = "quick-item" + (globalIdx === currentIndex ? " active" : "");
@@ -1834,52 +860,51 @@
         span.style.textOverflow = "ellipsis";
         span.style.whiteSpace = "nowrap";
         item.appendChild(span);
-        item.onclick = (e) => {
+        item.onclick = (e) => {{
           e.stopPropagation();
           playChannel(globalIdx);
-        };
+        }};
         frag.appendChild(item);
-      });
-      quickDrawer.appendChild(frag);
-    }
+      }});
+      fsChannelItems.appendChild(frag);
+    }}
 
-    function destroyHls() {
-      if (hls) {
-        try {
+    function destroyHls() {{
+      if (hls) {{
+        try {{
           hls.stopLoad();
           hls.destroy();
-        } catch (_) {}
+        }} catch (_) {{}}
         hls = null;
-      }
-    }
+      }}
+    }}
 
-    function playChannel(idx) {
+    function playChannel(idx) {{
       if (!channels.length) return;
       currentIndex = Math.max(0, Math.min(idx, channels.length - 1));
       const ch = channels[currentIndex];
       currentChannelNameEl.textContent = ch.name;
       overlayTitleEl.textContent = ch.name;
       renderChannelList();
-      renderQuickDrawer();
+      renderFsChannelList();
 
       destroyHls();
       video.pause();
       video.removeAttribute("src");
       video.load();
-      video.muted = false;
       if (video.volume === 0) video.volume = 0.85;
-      muteBtn.textContent = "🔊";
+      updateMuteButtonUI();
 
       const url = ch.url;
-      if (video.canPlayType("application/vnd.apple.mpegurl")) {
+      if (video.canPlayType("application/vnd.apple.mpegurl")) {{
         video.src = url;
-        video.play().catch(() => {
-          // If autoplay with audio is blocked before gesture, play muted and unmute on first touch
+        video.play().catch(() => {{
           video.muted = true;
-          video.play().catch(() => {});
-        });
-      } else if (window.Hls && window.Hls.isSupported()) {
-        hls = new Hls({
+          updateMuteButtonUI();
+          video.play().catch(() => {{}});
+        }});
+      }} else if (window.Hls && window.Hls.isSupported()) {{
+        hls = new Hls({{
           enableWorker: true,
           lowLatencyMode: true,
           maxBufferLength: 6,
@@ -1890,103 +915,105 @@
           fragLoadingTimeOut: 7000,
           manifestLoadingTimeOut: 5000,
           levelLoadingTimeOut: 5000
-        });
+        }});
         hls.loadSource(url);
         hls.attachMedia(video);
-        hls.on(Hls.Events.MANIFEST_PARSED, function () {
-          video.play().catch(() => {
+        hls.on(Hls.Events.MANIFEST_PARSED, function () {{
+          video.play().catch(() => {{
             video.muted = true;
-            video.play().catch(() => {});
-          });
-        });
-      } else {
+            updateMuteButtonUI();
+            video.play().catch(() => {{}});
+          }});
+        }});
+      }} else {{
         video.src = url;
-        video.play().catch(() => {});
-      }
-    }
+        video.play().catch(() => {{}});
+      }}
+    }}
 
-    function setImmersiveMode(enable) {
-      isImmersive = enable;
-      playerStage.classList.toggle("immersive", enable);
-      exitFsBtn.style.display = enable ? "inline-flex" : "none";
-      if (!enable) {
+    function setImmersiveMode(enable) {{
+      isImmersive = Boolean(enable);
+      playerStage.classList.toggle("immersive", isImmersive);
+      exitFsBtn.style.display = isImmersive ? "inline-flex" : "none";
+      fsCatDrawer.classList.remove("open");
+
+      if (!isImmersive) {{
         hudVisible = false;
         playerStage.classList.remove("hud-visible");
-        if (document.fullscreenElement && document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-        } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
-          try { document.webkitExitFullscreen(); } catch (_) {}
-        }
-      } else {
-        hudVisible = true;
-        playerStage.classList.add("hud-visible");
-        if (playerStage.requestFullscreen) {
-          playerStage.requestFullscreen().catch(() => {});
-        } else if (playerStage.webkitRequestFullscreen) {
-          try { playerStage.webkitRequestFullscreen(); } catch (_) {}
-        }
-      }
-    }
+        if (document.fullscreenElement && document.exitFullscreen) {{
+          document.exitFullscreen().catch(() => {{}});
+        }} else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {{
+          try {{ document.webkitExitFullscreen(); }} catch (_) {{}}
+        }}
+      }} else {{
+        hudVisible = false;
+        playerStage.classList.remove("hud-visible");
+        if (playerStage.requestFullscreen) {{
+          playerStage.requestFullscreen().catch(() => {{}});
+        }} else if (playerStage.webkitRequestFullscreen) {{
+          try {{ playerStage.webkitRequestFullscreen(); }} catch (_) {{}}
+        }}
+      }}
+    }}
 
-    function handleFsClick(e) {
-      if (e) e.stopPropagation();
+    function toggleFullscreen(e) {{
+      if (e) {{
+        e.preventDefault();
+        e.stopPropagation();
+      }}
       setImmersiveMode(!isImmersive);
-    }
+    }}
 
-    fsBtn.addEventListener("click", handleFsClick);
-    fsBtn.addEventListener("touchend", (e) => {
+    fsBtn.addEventListener("click", toggleFullscreen);
+    exitFsBtn.addEventListener("click", (e) => {{
       e.preventDefault();
       e.stopPropagation();
-      setImmersiveMode(!isImmersive);
-    }, { passive: false });
-
-    exitFsBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
       setImmersiveMode(false);
-    });
+    }});
 
-    document.addEventListener("fullscreenchange", () => {
-      if (!document.fullscreenElement && isImmersive) {
-        // Keep CSS immersive if user didn't explicitly exit
-      }
-    });
-
-    playPauseBtn.onclick = (e) => {
+    document.getElementById("fsOpenCatBtn").addEventListener("click", (e) => {{
       e.stopPropagation();
-      if (video.paused) {
-        video.muted = false;
-        video.play().catch(() => {});
-      } else {
+      renderFsCategories();
+      fsCatDrawer.classList.add("open");
+    }});
+
+    document.getElementById("fsCloseCatBtn").addEventListener("click", (e) => {{
+      e.stopPropagation();
+      fsCatDrawer.classList.remove("open");
+    }});
+
+    playPauseBtn.addEventListener("click", (e) => {{
+      e.stopPropagation();
+      if (video.paused) {{
+        video.play().catch(() => {{}});
+      }} else {{
         video.pause();
-      }
-    };
+      }}
+    }});
 
-    muteBtn.onclick = (e) => {
+    muteBtn.addEventListener("click", (e) => {{
       e.stopPropagation();
-      video.muted = !video.muted;
-      if (!video.muted && video.volume === 0) video.volume = 0.85;
-      muteBtn.textContent = video.muted ? "🔇" : "🔊";
-      showHud(video.muted ? "🔇 Sessiz" : `🔊 Ses: %${Math.round(video.volume * 100)}`);
-    };
+      toggleMute();
+    }});
 
     video.addEventListener("play", () => playPauseBtn.textContent = "❚❚");
     video.addEventListener("pause", () => playPauseBtn.textContent = "▶");
-    video.addEventListener("timeupdate", () => {
-      if (video.duration && isFinite(video.duration)) {
+    video.addEventListener("timeupdate", () => {{
+      if (video.duration && isFinite(video.duration)) {{
         seekBar.value = (video.currentTime / video.duration) * 100;
-      }
-    });
-    seekBar.addEventListener("input", (e) => {
+      }}
+    }});
+    seekBar.addEventListener("input", (e) => {{
       e.stopPropagation();
-      if (video.duration && isFinite(video.duration)) {
+      if (video.duration && isFinite(video.duration)) {{
         video.currentTime = (Number(seekBar.value) / 100) * video.duration;
-      }
-    });
+      }}
+    }});
 
-    // Touch gestures on player stage:
-    // Right side vertical swipe = volume
-    // Left side vertical swipe = brightness
-    // Tap on screen = toggle controls + left quick channel list (channels)
+    // Fullscreen touch gestures:
+    // Right vertical swipe = volume
+    // Left vertical swipe = brightness
+    // Tap on screen in fullscreen = show/hide left channel list & controls
     let touchStartX = 0;
     let touchStartY = 0;
     let touchMoved = false;
@@ -1994,12 +1021,17 @@
     let startBrightness = 1;
     let gestureSide = null;
 
-    playerStage.addEventListener("touchstart", (e) => {
-      if (!e.touches || !e.touches.length) return;
-      if (e.target.closest(".quick-drawer") || e.target.closest("button") || e.target.closest("input")) {
+    playerStage.addEventListener("touchstart", (e) => {{
+      if (!isImmersive || !e.touches || !e.touches.length) return;
+      if (
+        e.target.closest(".fs-channels-panel") ||
+        e.target.closest(".fs-cat-drawer") ||
+        e.target.closest("button") ||
+        e.target.closest("input")
+      ) {{
         gestureSide = null;
         return;
-      }
+      }}
       const t = e.touches[0];
       touchStartX = t.clientX;
       touchStartY = t.clientY;
@@ -2008,82 +1040,67 @@
       startBrightness = screenBrightness;
       const rect = playerStage.getBoundingClientRect();
       gestureSide = (t.clientX - rect.left) >= rect.width * 0.5 ? "right" : "left";
-    }, { passive: true });
+    }}, {{ passive: true }});
 
-    playerStage.addEventListener("touchmove", (e) => {
-      if (!gestureSide || !e.touches || !e.touches.length) return;
+    playerStage.addEventListener("touchmove", (e) => {{
+      if (!isImmersive || !gestureSide || !e.touches || !e.touches.length) return;
       const t = e.touches[0];
       const dy = touchStartY - t.clientY;
       const dx = t.clientX - touchStartX;
-      if (Math.abs(dy) > 10 || Math.abs(dx) > 10) {
+      if (Math.abs(dy) > 10 || Math.abs(dx) > 10) {{
         touchMoved = true;
-      }
+      }}
       if (Math.abs(dy) < 8) return;
 
       const delta = dy / 150;
-      if (gestureSide === "right") {
+      if (gestureSide === "right") {{
         const nextVol = Math.max(0, Math.min(1, startVolume + delta));
         video.volume = nextVol;
         video.muted = nextVol <= 0.01;
-        muteBtn.textContent = video.muted ? "🔇" : "🔊";
-        showHud(`🔊 Ses: %${Math.round(nextVol * 100)}`);
-      } else {
+        updateMuteButtonUI();
+        showHud(`🔊 Ses: %${{Math.round(nextVol * 100)}}`);
+      }} else {{
         const nextBright = Math.max(0.25, Math.min(1.2, startBrightness + delta));
         screenBrightness = nextBright;
-        if (nextBright <= 1.0) {
+        if (nextBright <= 1.0) {{
           brightnessOverlay.style.background = "#000";
           brightnessOverlay.style.opacity = String((1.0 - nextBright) * 0.78);
-        } else {
+        }} else {{
           brightnessOverlay.style.background = "#fff";
           brightnessOverlay.style.opacity = String((nextBright - 1.0) * 0.35);
-        }
-        showHud(`☀ Parlaklık: %${Math.round(nextBright * 100)}`);
-      }
-    }, { passive: true });
+        }}
+        showHud(`☀ Parlaklık: %${{Math.round(nextBright * 100)}}`);
+      }}
+    }}, {{ passive: true }});
 
-    playerStage.addEventListener("touchend", (e) => {
-      if (e.target.closest(".quick-drawer") || e.target.closest("button") || e.target.closest("input")) return;
-      if (!touchMoved) {
-        video.muted = false;
-        if (video.volume === 0) video.volume = 0.85;
-        muteBtn.textContent = "🔊";
-        if (isImmersive) {
-          hudVisible = !hudVisible;
-          playerStage.classList.toggle("hud-visible", hudVisible);
-        }
-      }
+    playerStage.addEventListener("touchend", (e) => {{
+      if (!isImmersive) return;
+      if (
+        e.target.closest(".fs-channels-panel") ||
+        e.target.closest(".fs-cat-drawer") ||
+        e.target.closest("button") ||
+        e.target.closest("input")
+      ) return;
+      if (!touchMoved) {{
+        hudVisible = !hudVisible;
+        playerStage.classList.toggle("hud-visible", hudVisible);
+        if (!hudVisible) {{
+          fsCatDrawer.classList.remove("open");
+        }}
+      }}
       gestureSide = null;
-    });
-
-    // Swipe right on channels section to slide channels right and open category drawer
-    let catSwipeX = 0;
-    let catSwipeY = 0;
-
-    channelsSection.addEventListener("touchstart", (e) => {
-      if (!e.touches || !e.touches.length) return;
-      catSwipeX = e.touches[0].clientX;
-      catSwipeY = e.touches[0].clientY;
-    }, { passive: true });
-
-    channelsSection.addEventListener("touchend", (e) => {
-      if (!e.changedTouches || !e.changedTouches.length) return;
-      const dx = e.changedTouches[0].clientX - catSwipeX;
-      const dy = e.changedTouches[0].clientY - catSwipeY;
-      if (dx > 60 && Math.abs(dy) < 55) {
-        openCatDrawer();
-      }
-    }, { passive: true });
+    }});
 
     // Sticky home button
-    document.getElementById("stickyHomeBtn").onclick = () => {
+    document.getElementById("stickyHomeBtn").onclick = () => {{
       currentGroup = "Tümü";
       searchInput.value = "";
-      closeCatDrawer();
-      renderCategories();
+      renderTopCategories();
+      renderFsCategories();
       applyFilter();
-      channelListEl.scrollTo({ top: 0, behavior: "smooth" });
+      channelListEl.scrollTo({{ top: 0, behavior: "smooth" }});
       if (channels.length) playChannel(0);
-    };
+    }};
 
     searchInput.addEventListener("input", applyFilter);
 
@@ -2096,56 +1113,63 @@
     document.getElementById("openUploadBtn").onclick = () => uploadModal.classList.add("open");
     document.getElementById("closeUploadBtn").onclick = () => uploadModal.classList.remove("open");
 
-    m3uFileInput.addEventListener("change", (e) => {
+    m3uFileInput.addEventListener("change", (e) => {{
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = () => {{
         m3uTextInput.value = String(reader.result || "");
-      };
+      }};
       reader.readAsText(file);
-    });
+    }});
 
-    document.getElementById("saveCustomListBtn").onclick = async () => {
+    document.getElementById("saveCustomListBtn").onclick = async () => {{
       let rawText = (m3uTextInput.value || "").trim();
       const urlVal = (m3uUrlInput.value || "").trim();
-      if (!rawText && urlVal) {
-        try {
+      if (!rawText && urlVal) {{
+        try {{
           const res = await fetch(urlVal);
           rawText = await res.text();
-        } catch (_) {}
-      }
+        }} catch (_) {{}}
+      }}
       const parsed = parseM3U(rawText);
       if (!parsed.length) return;
       localStorage.setItem(STORAGE_KEY_CUSTOM_M3U, rawText);
       uploadModal.classList.remove("open");
       loadInitialChannels(true);
-    };
+    }};
 
-    resetDefaultBtn.onclick = () => {
+    resetDefaultBtn.onclick = () => {{
       localStorage.removeItem(STORAGE_KEY_CUSTOM_M3U);
       loadInitialChannels(true);
-    };
+    }};
 
-    function loadInitialChannels(autoPlayFirst = true) {
+    function loadInitialChannels(autoPlayFirst = true) {{
       const savedCustom = localStorage.getItem(STORAGE_KEY_CUSTOM_M3U);
       const parsedCustom = savedCustom ? parseM3U(savedCustom) : [];
-      if (parsedCustom.length > 0) {
+      if (parsedCustom.length > 0) {{
         channels = parsedCustom;
         resetDefaultBtn.style.display = "inline-flex";
-      } else {
+      }} else {{
         channels = DEFAULT_CHANNELS.slice();
         resetDefaultBtn.style.display = "none";
-      }
+      }}
       currentGroup = "Tümü";
-      renderCategories();
+      renderTopCategories();
+      renderFsCategories();
       applyFilter();
-      if (autoPlayFirst && channels.length > 0) {
+      if (autoPlayFirst && channels.length > 0) {{
         playChannel(0);
-      }
-    }
+      }}
+    }}
 
     loadInitialChannels(true);
   </script>
 </body>
 </html>
+"""
+
+with open("canli_tv-v3.html", "w", encoding="utf-8") as f:
+    f.write(html_v3)
+
+print("Saved canli_tv-v3.html successfully.")
