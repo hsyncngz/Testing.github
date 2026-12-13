@@ -87,6 +87,48 @@
         .ui-fade { transition: opacity 0.2s ease, transform 0.2s ease; }
         .ui-hidden { opacity: 0 !important; pointer-events: none !important; }
         .drawer-closed { opacity: 0 !important; transform: translateX(-100%) !important; pointer-events: none !important; }
+
+        /* iPhone & Mobil Tam Ekran Kaplama (Tarayıcı sınırlarını aşan sabit katman) */
+        .iphone-immersive {
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100vw !important;
+            width: 100dvw !important;
+            height: 100vh !important;
+            height: 100dvh !important;
+            max-width: none !important;
+            max-height: none !important;
+            z-index: 99999 !important;
+            overflow: hidden !important;
+            background: #000 !important;
+            border-radius: 0 !important;
+            border: none !important;
+            margin: 0 !important;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) !important;
+            box-sizing: border-box !important;
+        }
+        .iphone-immersive video {
+            width: 100% !important;
+            height: 100% !important;
+            max-width: none !important;
+            max-height: none !important;
+            object-fit: contain !important;
+        }
+
+        /* Kanallar Açıkken Sağa Sürüklenince Açılan Sol Kategori Çekmecesi */
+        .cat-drawer-panel {
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+        }
+        .cat-drawer-hidden {
+            transform: translateX(-100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .cat-drawer-open {
+            transform: translateX(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden antialiased">
@@ -95,6 +137,9 @@
     <header class="bg-[#11131a] border-b border-white/[0.07] px-3 sm:px-5 py-2.5 sticky top-0 z-30">
         <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
+                <button id="headerHomeBtn" type="button" title="Ana Sayfa" class="p-1.5 rounded-lg bg-[#181b24] hover:bg-[#232734] border border-white/[0.08] text-zinc-200 transition shrink-0">
+                    <i class="fa-solid fa-house text-xs"></i>
+                </button>
                 <span class="font-bold tracking-wider text-sm sm:text-base text-white flex items-center gap-2 shrink-0">
                     <span class="w-2 h-2 rounded-full bg-red-500"></span>
                     CANLI TV
@@ -239,8 +284,37 @@
         </section>
 
         <!-- Kanal Listesi Bölümü -->
-        <aside class="w-full lg:w-[32%] bg-[#11131a] rounded-xl border border-white/[0.07] flex flex-col h-[520px] lg:h-[calc(100vh-84px)] overflow-hidden">
-            <div id="categoryBar" class="p-2.5 border-b border-white/[0.07] flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0"></div>
+        <aside id="channelsPanel" class="relative w-full lg:w-[32%] bg-[#11131a] rounded-xl border border-white/[0.07] flex flex-col h-[520px] lg:h-[calc(100vh-84px)] overflow-hidden">
+            <!-- Kanalların En Üstünde Sabit Durán Ana Sayfa Simgesi & Çekmece Tetikleyici -->
+            <div class="sticky top-0 z-20 px-2.5 py-2 bg-[#141720] border-b border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-1.5">
+                    <button id="channelsHomeBtn" type="button" title="Ana Sayfa" class="w-8 h-8 rounded-lg bg-[#1d212e] hover:bg-[#282e40] border border-white/10 text-white flex items-center justify-center transition shrink-0">
+                        <i class="fa-solid fa-house text-xs"></i>
+                    </button>
+                    <button id="openCatDrawerBtn" type="button" class="px-2.5 h-8 rounded-lg bg-[#181b24] hover:bg-[#222736] border border-white/[0.08] text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition shrink-0">
+                        <i class="fa-solid fa-layer-group text-[11px] text-zinc-400"></i>
+                        <span id="activeCategoryLabel">Tümü</span>
+                    </button>
+                </div>
+                <span class="text-[11px] text-zinc-500 hidden sm:inline">Sağa kaydır: Kategoriler</span>
+            </div>
+
+            <!-- Sağa Sürüklenince Soldan Açılan Kategori Çekmecesi -->
+            <div id="catDrawerBackdrop" class="hidden fixed inset-0 z-30 bg-black/60 backdrop-blur-[1px]"></div>
+            <div id="catDrawer" class="cat-drawer-panel cat-drawer-hidden absolute top-0 left-0 bottom-0 z-40 w-[230px] max-w-[75%] bg-[#0e1017] border-r border-white/15 flex flex-col shadow-2xl">
+                <div class="px-3 py-2.5 border-b border-white/10 flex items-center justify-between shrink-0">
+                    <span class="text-xs font-semibold text-white flex items-center gap-1.5">
+                        <i class="fa-solid fa-layer-group text-[11px] text-zinc-400"></i>
+                        Kategoriler
+                    </span>
+                    <button id="closeCatDrawerBtn" type="button" class="p-1 text-zinc-400 hover:text-white rounded">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+                <div id="catDrawerList" class="flex-1 overflow-y-auto p-1.5 space-y-1"></div>
+            </div>
+
+            <div id="categoryBar" class="p-2 border-b border-white/[0.07] flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0"></div>
             <div id="channelList" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
         </aside>
     </main>
@@ -518,6 +592,15 @@
             clearSearchBtn: $('clearSearchBtn'),
             resetDefaultBtn: $('resetDefaultBtn'),
             openModalBtn: $('openModalBtn'),
+            headerHomeBtn: $('headerHomeBtn'),
+            channelsHomeBtn: $('channelsHomeBtn'),
+            channelsPanel: $('channelsPanel'),
+            openCatDrawerBtn: $('openCatDrawerBtn'),
+            closeCatDrawerBtn: $('closeCatDrawerBtn'),
+            catDrawer: $('catDrawer'),
+            catDrawerBackdrop: $('catDrawerBackdrop'),
+            catDrawerList: $('catDrawerList'),
+            activeCategoryLabel: $('activeCategoryLabel'),
             m3uModal: $('m3uModal'),
             closeModalBtn: $('closeModalBtn'),
             m3uUrlInput: $('m3uUrlInput'),
@@ -587,6 +670,9 @@
 
         function renderCategories() {
             const groups = ['ALL', ...new Set(state.channels.map(c => c.group || 'Genel'))];
+            const activeLabel = state.selectedGroup === 'ALL' ? 'Tümü' : state.selectedGroup;
+            if (el.activeCategoryLabel) el.activeCategoryLabel.textContent = activeLabel;
+
             el.categoryBar.innerHTML = groups.map(g => {
                 const active = g === state.selectedGroup;
                 const label = g === 'ALL' ? 'Tümü' : g;
@@ -598,6 +684,32 @@
                 `;
             }).join('');
 
+            if (el.catDrawerList) {
+                el.catDrawerList.innerHTML = groups.map(g => {
+                    const active = g === state.selectedGroup;
+                    const label = g === 'ALL' ? 'Tümü' : g;
+                    const count = g === 'ALL'
+                        ? state.channels.length
+                        : state.channels.filter(c => (c.group || 'Genel') === g).length;
+                    return `
+                        <button type="button" data-group="${g.replace(/"/g, '&quot;')}"
+                            class="cat-drawer-item w-full px-2.5 py-2 rounded-lg text-xs flex items-center justify-between transition ${active ? 'bg-white text-black font-semibold' : 'text-zinc-300 hover:bg-white/10'}">
+                            <span class="truncate">${label}</span>
+                            <span class="text-[10px] ${active ? 'text-black/70' : 'text-zinc-500'} ml-2">${count}</span>
+                        </button>
+                    `;
+                }).join('');
+
+                el.catDrawerList.querySelectorAll('.cat-drawer-item').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.selectedGroup = btn.getAttribute('data-group');
+                        renderCategories();
+                        applyFilter();
+                        setCategoryDrawer(false);
+                    });
+                });
+            }
+
             el.categoryBar.querySelectorAll('.cat-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     state.selectedGroup = btn.getAttribute('data-group');
@@ -605,6 +717,36 @@
                     applyFilter();
                 });
             });
+        }
+
+        function setCategoryDrawer(open) {
+            if (!el.catDrawer || !el.catDrawerBackdrop) return;
+            if (open) {
+                el.catDrawer.classList.remove('cat-drawer-hidden');
+                el.catDrawer.classList.add('cat-drawer-open');
+                el.catDrawerBackdrop.classList.remove('hidden');
+            } else {
+                el.catDrawer.classList.remove('cat-drawer-open');
+                el.catDrawer.classList.add('cat-drawer-hidden');
+                el.catDrawerBackdrop.classList.add('hidden');
+            }
+        }
+
+        function goHome() {
+            if (state.isFullscreen) {
+                exitFullscreen();
+            }
+            setCategoryDrawer(false);
+            state.selectedGroup = 'ALL';
+            state.search = '';
+            if (el.searchInput) el.searchInput.value = '';
+            if (el.clearSearchBtn) el.clearSearchBtn.classList.add('hidden');
+            renderCategories();
+            applyFilter();
+            if (state.channels.length > 0) {
+                selectChannel(0);
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function applyFilter() {
@@ -754,13 +896,47 @@
                     ? 'fa-solid fa-volume-low text-xs sm:text-sm'
                     : 'fa-solid fa-volume-high text-xs sm:text-sm';
         }
-        // Tam ekran modunu mobil cihaz ekranını tam kaplayacak şekilde aç/kapat
+
+        function applyBrightness(val) {
+            state.brightness = Math.max(0.2, Math.min(1.3, val));
+            el.video.style.filter = `brightness(${state.brightness})`;
+        }
+
+        function showHud(type, pct) {
+            const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+            el.hudFill.style.width = `${clamped}%`;
+            if (type === 'volume') {
+                el.hudIcon.className = clamped === 0
+                    ? 'fa-solid fa-volume-xmark text-lg text-red-400'
+                    : clamped < 50
+                        ? 'fa-solid fa-volume-low text-lg text-white'
+                        : 'fa-solid fa-volume-high text-lg text-white';
+                el.hudText.textContent = `Ses %${clamped}`;
+            } else {
+                el.hudIcon.className = 'fa-solid fa-sun text-lg text-amber-300';
+                el.hudText.textContent = `Parlaklık %${clamped}`;
+            }
+            el.hudBox.style.opacity = '1';
+            clearTimeout(state.hudTimer);
+            state.hudTimer = setTimeout(() => {
+                el.hudBox.style.opacity = '0';
+            }, 900);
+        }
+
+        function isIOSDevice() {
+            return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        }
+
+        // Tam ekran modunu iPhone ve mobil cihaz ekranını tam kaplayacak şekilde aç/kapat
         async function toggleFullscreen() {
-            const isNativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+            const isNativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement || el.video.webkitDisplayingFullscreen);
 
             if (!state.isFullscreen && !isNativeFs) {
                 state.isFullscreen = true;
+                setCategoryDrawer(false);
                 el.wrapper.classList.add('player-fullscreen');
+                el.wrapper.classList.add('iphone-immersive');
                 document.documentElement.classList.add('overflow-hidden');
                 document.body.classList.add('overflow-hidden');
                 el.fullscreenIcon.className = 'fa-solid fa-compress text-xs';
@@ -770,13 +946,15 @@
                 el.fsDrawerToggleBtn.classList.add('flex');
 
                 try {
-                    if (el.wrapper.requestFullscreen) {
+                    if (isIOSDevice() && typeof el.video.webkitEnterFullscreen === 'function') {
+                        el.video.webkitEnterFullscreen();
+                    } else if (el.wrapper.requestFullscreen) {
                         await el.wrapper.requestFullscreen({ navigationUI: 'hide' }).catch(() => el.wrapper.requestFullscreen());
                     } else if (el.wrapper.webkitRequestFullscreen) {
                         await el.wrapper.webkitRequestFullscreen();
                     }
                 } catch (e) {
-                    // Tarayıcı tam ekran isteğini reddederse player-fullscreen cihaz ekranını kaplamaya devam eder
+                    // iPhone/tarayıcı tam ekran API kısıtında sabit 100dvw/100dvh katmanı ekranı kaplar
                 }
 
                 try {
@@ -789,6 +967,9 @@
             } else {
                 exitFullscreen();
                 try {
+                    if (isIOSDevice() && typeof el.video.webkitExitFullscreen === 'function' && el.video.webkitDisplayingFullscreen) {
+                        el.video.webkitExitFullscreen();
+                    }
                     if (document.fullscreenElement || document.webkitFullscreenElement) {
                         if (document.exitFullscreen) await document.exitFullscreen();
                         else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
@@ -800,6 +981,7 @@
         function exitFullscreen() {
             state.isFullscreen = false;
             el.wrapper.classList.remove('player-fullscreen');
+            el.wrapper.classList.remove('iphone-immersive');
             document.documentElement.classList.remove('overflow-hidden');
             document.body.classList.remove('overflow-hidden');
             el.fullscreenIcon.className = 'fa-solid fa-expand text-xs';
@@ -889,14 +1071,33 @@
             });
 
             el.touch.addEventListener('click', onScreenTap);
-        }
 
-        function onScreenTap() {
-            if (state.isFullscreen) {
-                setFullscreenUI(!state.controlsVisible);
-            } else {
-                if (el.video.paused) el.video.play().catch(() => {});
-                else el.video.pause();
+            // Kanallar açıkken sağa doğru sürüklenince solda kategori panelini aç
+            if (el.channelsPanel) {
+                let cStartX = 0, cStartY = 0, cTracking = false;
+
+                el.channelsPanel.addEventListener('touchstart', (e) => {
+                    if (state.isFullscreen || e.touches.length !== 1) return;
+                    const t = e.touches[0];
+                    cStartX = t.clientX;
+                    cStartY = t.clientY;
+                    cTracking = true;
+                }, { passive: true });
+
+                el.channelsPanel.addEventListener('touchmove', (e) => {
+                    if (!cTracking || state.isFullscreen || e.touches.length !== 1) return;
+                    const t = e.touches[0];
+                    const deltaX = t.clientX - cStartX;
+                    const deltaY = Math.abs(t.clientY - cStartY);
+                    if (deltaX > 45 && deltaX > deltaY * 1.4) {
+                        setCategoryDrawer(true);
+                        cTracking = false;
+                    }
+                }, { passive: true });
+
+                el.channelsPanel.addEventListener('touchend', () => {
+                    cTracking = false;
+                }, { passive: true });
             }
         }
 
@@ -982,18 +1183,18 @@
         el.fullscreenBtn.addEventListener('click', toggleFullscreen);
         el.exitFsBtn.addEventListener('click', toggleFullscreen);
         el.fsDrawerToggleBtn.addEventListener('click', () => el.fsDrawer.classList.toggle('drawer-closed'));
+        if (el.headerHomeBtn) el.headerHomeBtn.addEventListener('click', goHome);
+        if (el.channelsHomeBtn) el.channelsHomeBtn.addEventListener('click', goHome);
+        if (el.openCatDrawerBtn) el.openCatDrawerBtn.addEventListener('click', () => setCategoryDrawer(true));
+        if (el.closeCatDrawerBtn) el.closeCatDrawerBtn.addEventListener('click', () => setCategoryDrawer(false));
+        if (el.catDrawerBackdrop) el.catDrawerBackdrop.addEventListener('click', () => setCategoryDrawer(false));
 
-        document.addEventListener('fullscreenchange', () => {
-            const activeFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
-            if (activeFs) {
-                state.isFullscreen = true;
-                el.wrapper.classList.add('player-fullscreen');
-                el.exitFsBtn.classList.remove('hidden');
-                el.fsDrawerToggleBtn.classList.remove('hidden');
-                el.fsDrawerToggleBtn.classList.add('flex');
-            } else if (state.isFullscreen) {
-                exitFullscreen();
-            }
+        el.video.addEventListener('webkitbeginfullscreen', () => {
+            state.isFullscreen = true;
+            el.wrapper.classList.add('iphone-immersive');
+        });
+        el.video.addEventListener('webkitendfullscreen', () => {
+            if (state.isFullscreen) exitFullscreen();
         });
         document.addEventListener('webkitfullscreenchange', () => {
             const activeFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
