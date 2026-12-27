@@ -27,8 +27,7 @@
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0;
-      padding: 0;
+      margin: 0; padding: 0;
       background:
         radial-gradient(circle at 80% -10%, rgba(255, 85, 0, 0.14), transparent 42%),
         radial-gradient(circle at 15% 15%, rgba(255, 85, 0, 0.07), transparent 36%),
@@ -39,86 +38,68 @@
     }
     button, input, select { font-family: inherit; color: var(--text); }
     button {
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background: var(--surface-2);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--surface-2); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       transition: transform 0.1s ease, background 0.16s ease, border-color 0.16s ease;
     }
     button:hover { background: var(--surface-3); border-color: rgba(255,255,255,0.16); }
     button:active { transform: scale(0.96); }
     button.primary {
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      border-color: transparent;
-      color: #fff;
-      font-weight: 700;
+      border-color: transparent; color: #fff; font-weight: 700;
       box-shadow: 0 8px 22px rgba(255, 85, 0, 0.28);
     }
     button.ghost { background: rgba(255,255,255,0.02); }
-    button.danger {
-      background: rgba(239, 68, 68, 0.12);
-      color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.3);
-    }
+    button.danger { background: rgba(239, 68, 68, 0.12); color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); }
     svg.ico { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
     svg.ico-fill { fill: currentColor; stroke: none; }
 
     /* Header */
     header {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: rgba(9, 9, 11, 0.86);
-      backdrop-filter: blur(18px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(9, 9, 11, 0.88); backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border); padding: 12px 16px;
     }
     .wrap { max-width: 960px; margin: 0 auto; }
-    .brand-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
+    .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
     .vinyl-dot {
       width: 30px; height: 30px; border-radius: 50%;
       background: radial-gradient(circle, var(--accent) 0 26%, #111114 29% 62%, var(--accent) 65% 70%, #09090b 73%);
       box-shadow: 0 0 18px rgba(255, 85, 0, 0.35);
     }
-    .search-row { display: flex; gap: 8px; align-items: center; }
+    .search-row { position: relative; display: flex; gap: 8px; align-items: center; }
     .search-box { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
     input[type="text"], input[type="password"] {
-      width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 11px 38px 11px 14px;
-      font-size: 14px;
-      outline: none;
+      width: 100%; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 11px 38px 11px 14px; font-size: 14px; outline: none;
     }
     input[type="password"] { padding-right: 14px; }
     input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
     .clear-search-btn {
-      position: absolute;
-      right: 6px;
-      width: 28px;
-      height: 28px;
-      padding: 0;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.08);
-      border: 0;
-      color: var(--muted);
-      display: none;
+      position: absolute; right: 6px; width: 28px; height: 28px; padding: 0;
+      border-radius: 50%; background: rgba(255, 255, 255, 0.08); border: 0;
+      color: var(--muted); display: none;
     }
     .clear-search-btn.visible { display: inline-flex; }
-    .clear-search-btn:hover { color: var(--text); background: rgba(255, 85, 0, 0.25); }
     .search-row button.primary { padding: 0 18px; height: 42px; flex-shrink: 0; }
+
+    /* Arama Tahmin Listesi */
+    .suggestions {
+      position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 50;
+      background: #141419; border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md); box-shadow: 0 18px 42px rgba(0, 0, 0, 0.8);
+      overflow: hidden; display: none;
+    }
+    .suggestions.open { display: block; }
+    .suggestion-item {
+      width: 100%; border: 0; border-bottom: 1px solid var(--border); border-radius: 0;
+      background: transparent; padding: 11px 14px; justify-content: flex-start;
+      text-align: left; font-size: 13px; color: var(--text);
+    }
+    .suggestion-item:last-child { border-bottom: 0; }
+    .suggestion-item:hover { background: var(--accent-soft); color: var(--accent-2); }
 
     .api-drawer { margin-top: 10px; display: none; gap: 8px; flex-wrap: wrap; }
     .api-drawer.open { display: flex; }
@@ -127,60 +108,29 @@
     /* Main */
     main { padding: 14px 16px 176px; }
     .next-up-bar {
-      font-size: 12px;
-      color: var(--muted);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-left: 3px solid var(--accent);
-      border-radius: var(--radius-sm);
-      padding: 9px 12px;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      font-size: 12px; color: var(--muted); background: var(--surface);
+      border: 1px solid var(--border); border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm); padding: 9px 12px; margin-bottom: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
-    .next-up-line {
-      min-width: 0;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    .next-up-line { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .next-up-label { color: var(--accent-2); font-weight: 700; margin-right: 6px; }
     .next-up-title { color: var(--text); font-weight: 500; }
     .queue-badge { color: var(--accent-2); font-weight: 700; flex-shrink: 0; }
 
-    .section-head {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
-    }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
     .section-head h2 { margin: 0; font-size: 16px; letter-spacing: -0.01em; }
 
     .track-list { display: flex; flex-direction: column; gap: 8px; }
     .track-card {
-      display: flex; align-items: center; gap: 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 8px 10px;
-      transition: border-color 0.16s, background 0.16s;
+      display: flex; align-items: center; gap: 10px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius-md); padding: 8px 10px;
     }
-    .track-card:hover { background: var(--surface-2); border-color: rgba(255,255,255,0.14); }
-    .track-card.active {
-      border-color: var(--border-strong);
-      background: linear-gradient(90deg, rgba(255, 85, 0, 0.14), var(--surface));
-    }
+    .track-card.active { border-color: var(--border-strong); background: linear-gradient(90deg, rgba(255, 85, 0, 0.14), var(--surface)); }
     .track-main { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; cursor: pointer; }
-    .thumb-wrap {
-      position: relative; width: 66px; height: 48px; border-radius: 9px;
-      overflow: hidden; flex-shrink: 0; background: #000;
-    }
+    .thumb-wrap { position: relative; width: 66px; height: 48px; border-radius: 9px; overflow: hidden; flex-shrink: 0; background: #000; }
     .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .dur-badge {
-      position: absolute; right: 4px; bottom: 3px;
-      background: rgba(9, 9, 11, 0.88); color: #fff;
-      font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 5px;
-    }
+    .dur-badge { position: absolute; right: 4px; bottom: 3px; background: rgba(9,9,11,0.88); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 5px; }
     .track-meta { min-width: 0; flex: 1; }
     .track-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .track-card.active .track-title { color: var(--accent-2); }
@@ -188,7 +138,6 @@
     .track-actions { display: flex; gap: 6px; flex-shrink: 0; }
     .btn-sm { height: 34px; padding: 0 10px; font-size: 12px; font-weight: 600; }
     .btn-queue { background: var(--accent-soft); color: #ff9c66; border-color: rgba(255, 85, 0, 0.35); }
-    .btn-queue:hover { background: rgba(255, 85, 0, 0.24); }
 
     /* Playlists */
     .playlist-create { display: flex; gap: 8px; margin-bottom: 12px; }
@@ -199,25 +148,17 @@
 
     /* Mini Player */
     .mini-player {
-      position: fixed; left: 0; right: 0;
-      bottom: calc(62px + env(safe-area-inset-bottom));
-      z-index: 35;
-      background: rgba(18, 18, 22, 0.94);
-      backdrop-filter: blur(18px);
-      border-top: 1px solid var(--border);
-      box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.72);
+      position: fixed; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); z-index: 35;
+      background: rgba(18, 18, 22, 0.95); backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border); box-shadow: 0 -14px 36px rgba(0,0,0,0.72);
     }
     .mini-progress { height: 3px; background: rgba(255,255,255,0.08); cursor: pointer; }
     .mini-progress > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.25s linear; }
     .mini-inner { max-width: 960px; margin: 0 auto; padding: 8px 14px; display: flex; align-items: center; gap: 10px; }
-    .mini-thumb {
-      width: 44px; height: 44px; border-radius: 50%; object-fit: cover;
-      border: 1.5px solid var(--accent); cursor: pointer;
-    }
+    .mini-thumb { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--accent); cursor: pointer; }
     .spin { animation: spin 16s linear infinite; animation-play-state: paused; }
     .spin.playing { animation-play-state: running; }
     @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-
     .mini-meta { flex: 1; min-width: 0; cursor: pointer; }
     .mini-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mini-time { font-size: 11px; color: var(--accent-2); margin-top: 2px; }
@@ -228,27 +169,18 @@
     /* Bottom Nav */
     nav.bottom-nav {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-      background: rgba(9, 9, 11, 0.96);
-      backdrop-filter: blur(16px);
-      border-top: 1px solid var(--border);
-      padding-bottom: env(safe-area-inset-bottom);
+      background: rgba(9, 9, 11, 0.96); backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom);
     }
     .nav-inner { max-width: 960px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); }
-    .nav-btn {
-      background: transparent; border: 0; border-radius: 0;
-      padding: 10px 4px; font-size: 11px; color: var(--muted);
-      flex-direction: column; gap: 3px;
-    }
-    .nav-btn:hover { background: transparent; color: var(--text); }
+    .nav-btn { background: transparent; border: 0; border-radius: 0; padding: 10px 4px; font-size: 11px; color: var(--muted); flex-direction: column; gap: 3px; }
     .nav-btn.active { color: var(--accent-2); font-weight: 700; }
 
     /* Full Player */
     .full-player {
       position: fixed; inset: 0; z-index: 60;
       background: radial-gradient(circle at 50% 16%, rgba(255, 85, 0, 0.24), #09090b 60%);
-      display: none; flex-direction: column;
-      padding: 18px 20px calc(26px + env(safe-area-inset-bottom));
-      overflow-y: auto;
+      display: none; flex-direction: column; padding: 18px 20px calc(26px + env(safe-area-inset-bottom)); overflow-y: auto;
     }
     .full-player.open { display: flex; }
     .fp-top { display: flex; align-items: center; justify-content: space-between; max-width: 560px; width: 100%; margin: 0 auto 14px; }
@@ -256,11 +188,10 @@
     .vinyl-stage {
       width: min(76vw, 310px); aspect-ratio: 1 / 1; margin: 0 auto; border-radius: 50%;
       background: #101013; border: 6px solid #1d1d22;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.85), 0 0 0 2px rgba(255, 85, 0, 0.35);
-      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.85), 0 0 0 2px rgba(255, 85, 0, 0.35); overflow: hidden;
     }
     .vinyl-stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .fp-title { font-size: 21px; font-weight: 800; margin: 0; letter-spacing: -0.02em; }
+    .fp-title { font-size: 21px; font-weight: 800; margin: 0; }
     .fp-channel { font-size: 13px; color: var(--muted); margin-top: 4px; }
     .seek-wrap { display: flex; flex-direction: column; gap: 6px; }
     .time-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
@@ -271,11 +202,9 @@
     .fp-ctrl { width: 52px; height: 52px; border-radius: 50%; padding: 0; }
     .fp-ctrl.primary { width: 70px; height: 70px; }
 
-    /* YouTube IFrame */
     #ytBox { width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); background: #000; }
-    #ytBox.collapsed { position: fixed; width: 2px; height: 2px; opacity: 0.01; pointer-events: none; bottom: 0; right: 0; }
+    #ytBox.collapsed { position: fixed; width: 4px; height: 4px; opacity: 0.01; pointer-events: none; bottom: 0; right: 0; }
 
-    /* Modal */
     .modal-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; padding: 16px; }
     .modal-backdrop.open { display: flex; }
     .modal { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
@@ -287,28 +216,20 @@
 <header>
   <div class="wrap">
     <div class="brand-row">
-      <div class="brand">
-        <span class="vinyl-dot"></span>
-        <span>Müzik Kutum</span>
-      </div>
+      <div class="brand"><span class="vinyl-dot"></span><span>Müzik Kutum</span></div>
       <div style="display:flex;gap:8px;">
-        <button class="ghost btn-sm" onclick="openFullPlayer()">
-          <svg class="ico" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-          Oynatıcı
-        </button>
-        <button class="ghost btn-sm" onclick="toggleApiDrawer()">
-          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          API
-        </button>
+        <button class="ghost btn-sm" onclick="openFullPlayer()">Oynatıcı</button>
+        <button class="ghost btn-sm" onclick="toggleApiDrawer()">API</button>
       </div>
     </div>
 
     <div class="search-row">
       <div class="search-box">
-        <input type="text" id="searchInput" placeholder="Şarkı, sanatçı veya albüm ara..." oninput="syncClearBtn()" />
-        <button id="clearSearchBtn" class="clear-search-btn" type="button" onclick="clearSearchInput()" title="Temizle" aria-label="Temizle">
+        <input type="text" id="searchInput" placeholder="Şarkı, sanatçı veya albüm ara..." autocomplete="off" oninput="onSearchInput()" onfocus="openSuggestionsIfAny()" />
+        <button id="clearSearchBtn" class="clear-search-btn" type="button" onclick="clearSearchInput()" title="Temizle">
           <svg class="ico" style="width:14px;height:14px;" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
+        <div id="suggestionsBox" class="suggestions"></div>
       </div>
       <button class="primary" onclick="searchMusic()">
         <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -375,7 +296,6 @@
   </section>
 </main>
 
-<!-- Mini Player -->
 <div class="mini-player">
   <div class="mini-progress" onclick="openFullPlayer()"><div id="miniProgressBar"></div></div>
   <div class="mini-inner">
@@ -388,7 +308,7 @@
       <button class="ctrl-btn" onclick="seekBy(-10)" title="-10 sn">
         <svg class="ico" viewBox="0 0 24 24"><path d="M11 17l-5-5 5-5"/><path d="M18 17l-5-5 5-5"/></svg>
       </button>
-      <button id="miniPlayBtn" class="ctrl-btn primary" onclick="togglePlay()" title="Oynat / Duraklat"></button>
+      <button id="miniPlayBtn" class="ctrl-btn primary" onclick="togglePlay()"></button>
       <button class="ctrl-btn" onclick="seekBy(10)" title="+10 sn">
         <svg class="ico" viewBox="0 0 24 24"><path d="m13 17 5-5-5-5"/><path d="m6 17 5-5-5-5"/></svg>
       </button>
@@ -399,77 +319,49 @@
   </div>
 </div>
 
-<!-- Bottom Nav -->
 <nav class="bottom-nav">
   <div class="nav-inner">
     <button class="nav-btn active" data-tab="search" onclick="switchTab('search')">
-      <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-      <span>Ara</span>
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Ara</span>
     </button>
     <button class="nav-btn" data-tab="queue" onclick="switchTab('queue')">
-      <svg class="ico" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
-      <span>Sıra</span>
+      <svg class="ico" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Sıra</span>
     </button>
     <button class="nav-btn" data-tab="playlists" onclick="switchTab('playlists')">
-      <svg class="ico" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-      <span>Playlist</span>
+      <svg class="ico" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Playlist</span>
     </button>
     <button class="nav-btn" data-tab="history" onclick="switchTab('history')">
-      <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
-      <span>Geçmiş</span>
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg><span>Geçmiş</span>
     </button>
   </div>
 </nav>
 
-<!-- Full Player -->
 <div id="fullPlayer" class="full-player">
   <div class="fp-top">
-    <button class="ghost btn-sm" onclick="closeFullPlayer()">
-      <svg class="ico" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-      Kapat
-    </button>
+    <button class="ghost btn-sm" onclick="closeFullPlayer()">Kapat</button>
     <button class="ghost btn-sm" onclick="toggleVideoBox()">Video Göster/Gizle</button>
   </div>
   <div class="fp-body">
-    <div class="vinyl-stage">
-      <img id="fpThumb" class="spin" src="" alt="" />
-    </div>
+    <div class="vinyl-stage"><img id="fpThumb" class="spin" src="" alt="" /></div>
     <div>
       <h3 id="fpTitle" class="fp-title">Çalan şarkı yok</h3>
       <div id="fpChannel" class="fp-channel">—</div>
     </div>
-
     <div class="seek-wrap">
       <input type="range" id="seekRange" min="0" max="100" value="0" step="1" oninput="onSeekInput(this.value)" onchange="onSeekCommit(this.value)" />
-      <div class="time-row">
-        <span id="timeCur">0:00</span>
-        <span id="timeTot">0:00</span>
-      </div>
+      <div class="time-row"><span id="timeCur">0:00</span><span id="timeTot">0:00</span></div>
     </div>
-
     <div class="fp-controls">
-      <button class="fp-ctrl" onclick="prevTrack()" title="Önceki">
-        <svg class="ico" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
-      </button>
-      <button class="fp-ctrl" onclick="seekBy(-15)" title="-15 sn">
-        <svg class="ico" viewBox="0 0 24 24"><path d="M11 17l-5-5 5-5"/><path d="M18 17l-5-5 5-5"/></svg>
-      </button>
-      <button id="fpPlayBtn" class="fp-ctrl primary" onclick="togglePlay()" title="Oynat / Duraklat"></button>
-      <button class="fp-ctrl" onclick="seekBy(15)" title="+15 sn">
-        <svg class="ico" viewBox="0 0 24 24"><path d="m13 17 5-5-5-5"/><path d="m6 17 5-5-5-5"/></svg>
-      </button>
-      <button class="fp-ctrl" onclick="nextTrack()" title="Sonraki">
-        <svg class="ico" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
-      </button>
+      <button class="fp-ctrl" onclick="prevTrack()" title="Önceki"><svg class="ico" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg></button>
+      <button class="fp-ctrl" onclick="seekBy(-15)" title="-15 sn"><svg class="ico" viewBox="0 0 24 24"><path d="M11 17l-5-5 5-5"/><path d="M18 17l-5-5 5-5"/></svg></button>
+      <button id="fpPlayBtn" class="fp-ctrl primary" onclick="togglePlay()"></button>
+      <button class="fp-ctrl" onclick="seekBy(15)" title="+15 sn"><svg class="ico" viewBox="0 0 24 24"><path d="m13 17 5-5-5-5"/><path d="m6 17 5-5-5-5"/></svg></button>
+      <button class="fp-ctrl" onclick="nextTrack()" title="Sonraki"><svg class="ico" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg></button>
     </div>
-
-    <div id="ytBox" class="collapsed">
-      <div id="player"></div>
-    </div>
+    <div id="ytBox" class="collapsed"><div id="player"></div></div>
   </div>
 </div>
 
-<!-- Playlist Modal -->
 <div id="playlistModal" class="modal-backdrop" onclick="if(event.target===this)closePlaylistModal()">
   <div class="modal">
     <div class="section-head" style="margin-bottom:4px;">
@@ -485,29 +377,37 @@
   const ICON_PAUSE = '<svg class="ico ico-fill" style="width:20px;height:20px;" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
 
   const KEYS = {
-    API: "mk_yt_api_key_v4",
-    QUEUE: "mk_queue_v4",
-    PLAYLISTS: "mk_playlists_v4",
-    HISTORY: "mk_history_v4",
-    ACTIVE_PL: "mk_active_playlist_v4",
-    SEARCH_DONE: "mk_has_searched_v4"
+    API: "mk_yt_api_key_v5",
+    QUEUE: "mk_queue_v5",
+    PLAYLISTS: "mk_playlists_v5",
+    HISTORY: "mk_history_v5",
+    ACTIVE_PL: "mk_active_playlist_v5",
+    SEARCH_DONE: "mk_has_searched_v5",
+    TERMS: "mk_search_terms_v5"
   };
 
   let player = null, playerReady = false, pendingVideoId = null;
-  let isPlaying = false, isSeeking = false;
-  let durationSec = 0, currentTimeSec = 0;
+  let isPlaying = false, isSeeking = false, durationSec = 0, currentTimeSec = 0;
 
   let searchTracks = [];
   let currentTrack = null;
   let queue = loadJSON(KEYS.QUEUE, []);
   let queueIndex = -1;
+  let artistFallbackQueue = [];
+  let artistFallbackIndex = 0;
+  let lastArtistQuery = "";
+
   let playlists = loadJSON(KEYS.PLAYLISTS, { "Favorilerim": [] });
   let activePlaylistName = localStorage.getItem(KEYS.ACTIVE_PL) || Object.keys(playlists)[0] || "Favorilerim";
   let history = loadJSON(KEYS.HISTORY, []);
+  let searchTerms = loadJSON(KEYS.TERMS, ["türkçe pop 40", "akustik türkçe", "slow türkçe", "rap türkiye"]);
   let modalTrack = null;
+  let suggestTimer = null;
+  let audioCtx = null, silentGain = null;
 
   const apiKeyInput = document.getElementById("apiKeyInput");
   const searchInput = document.getElementById("searchInput");
+  const suggestionsBox = document.getElementById("suggestionsBox");
   const savedKey = localStorage.getItem(KEYS.API);
   if (savedKey) apiKeyInput.value = savedKey;
   else document.getElementById("apiDrawer").classList.add("open");
@@ -516,12 +416,83 @@
   function saveJSON(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
   function toggleApiDrawer() { document.getElementById("apiDrawer").classList.toggle("open"); }
 
-  function syncClearBtn() {
-    document.getElementById("clearSearchBtn").classList.toggle("visible", searchInput.value.length > 0);
+  // Deneysel arka plan oturum tutucu (kullanıcı etkileşiminde sessiz Web Audio)
+  function armBackgroundAudioHint() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) {
+        audioCtx = new AC();
+        const osc = audioCtx.createOscillator();
+        silentGain = audioCtx.createGain();
+        silentGain.gain.value = 0.00001;
+        osc.connect(silentGain);
+        silentGain.connect(audioCtx.destination);
+        osc.start();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    } catch {}
   }
+
+  // Arama Tahminleri (Yerel geçmiş + Google Suggest JSONP)
+  function onSearchInput() {
+    document.getElementById("clearSearchBtn").classList.toggle("visible", searchInput.value.length > 0);
+    clearTimeout(suggestTimer);
+    const val = searchInput.value.trim();
+    const localMatches = [
+      ...searchTerms.filter((t) => t.toLowerCase().includes(val.toLowerCase())),
+      ...history.map((h) => h.title).filter((t) => val && t.toLowerCase().includes(val.toLowerCase()))
+    ].slice(0, 4);
+
+    if (!val) {
+      renderSuggestions(searchTerms.slice(0, 5));
+      return;
+    }
+    renderSuggestions(localMatches);
+    suggestTimer = setTimeout(() => fetchGoogleSuggest(val), 220);
+  }
+
+  function fetchGoogleSuggest(q) {
+    const cbName = "mkSuggestCb_" + Date.now();
+    const script = document.createElement("script");
+    window[cbName] = (data) => {
+      const remote = Array.isArray(data?.[1]) ? data[1].slice(0, 6) : [];
+      const merged = [...new Set([...remote, ...searchTerms.filter((t) => t.toLowerCase().includes(q.toLowerCase()))])].slice(0, 6);
+      renderSuggestions(merged);
+      delete window[cbName];
+      script.remove();
+    };
+    script.src = `https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&q=${encodeURIComponent(q)}&callback=${cbName}`;
+    script.onerror = () => { delete window[cbName]; script.remove(); };
+    document.body.appendChild(script);
+  }
+
+  function renderSuggestions(list) {
+    suggestionsBox.innerHTML = "";
+    if (!list.length) { suggestionsBox.classList.remove("open"); return; }
+    list.forEach((term) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "suggestion-item";
+      btn.textContent = term;
+      btn.onclick = () => {
+        searchInput.value = term;
+        onSearchInput();
+        suggestionsBox.classList.remove("open");
+        searchMusic(term);
+      };
+      suggestionsBox.appendChild(btn);
+    });
+    suggestionsBox.classList.add("open");
+  }
+  function openSuggestionsIfAny() { onSearchInput(); }
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".search-box")) suggestionsBox.classList.remove("open");
+  });
+
   function clearSearchInput() {
     searchInput.value = "";
-    syncClearBtn();
+    onSearchInput();
     searchInput.focus();
   }
 
@@ -530,15 +501,9 @@
     if (!k) return;
     localStorage.setItem(KEYS.API, k);
     document.getElementById("apiDrawer").classList.remove("open");
-    if (!localStorage.getItem(KEYS.SEARCH_DONE)) {
-      searchMusic("türkçe pop 40", true);
-    }
+    if (!localStorage.getItem(KEYS.SEARCH_DONE)) searchMusic("türkçe pop 40", true);
   }
-  function clearApiKey() {
-    localStorage.removeItem(KEYS.API);
-    apiKeyInput.value = "";
-  }
-
+  function clearApiKey() { localStorage.removeItem(KEYS.API); apiKeyInput.value = ""; }
   function decodeHtml(s) { const t = document.createElement("textarea"); t.innerHTML = s || ""; return t.value; }
   function formatTime(sec) {
     sec = Math.max(0, Math.floor(sec || 0));
@@ -577,9 +542,7 @@
             nextTrack();
           }
         },
-        onError: () => {
-          setTimeout(nextTrack, 1200);
-        }
+        onError: () => setTimeout(nextTrack, 1200)
       }
     });
   }
@@ -600,9 +563,7 @@
     document.getElementById("miniTime").textContent = `${formatTime(currentTimeSec)} / ${formatTime(durationSec)}`;
 
     if ("mediaSession" in navigator && "setPositionState" in navigator.mediaSession && durationSec > 0) {
-      try {
-        navigator.mediaSession.setPositionState({ duration: durationSec, playbackRate: 1, position: Math.min(currentTimeSec, durationSec) });
-      } catch {}
+      try { navigator.mediaSession.setPositionState({ duration: durationSec, playbackRate: 1, position: Math.min(currentTimeSec, durationSec) }); } catch {}
     }
   }, 600);
 
@@ -612,7 +573,7 @@
       title: track.title, artist: track.channel, album: "Müzik Kutum",
       artwork: track.thumb ? [{ src: track.thumb, sizes: "480x360", type: "image/jpeg" }] : []
     });
-    navigator.mediaSession.setActionHandler("play", () => player?.playVideo());
+    navigator.mediaSession.setActionHandler("play", () => { armBackgroundAudioHint(); player?.playVideo(); });
     navigator.mediaSession.setActionHandler("pause", () => player?.pauseVideo());
     navigator.mediaSession.setActionHandler("previoustrack", prevTrack);
     navigator.mediaSession.setActionHandler("nexttrack", nextTrack);
@@ -621,42 +582,67 @@
   }
   function updateMediaSessionState(s) { if ("mediaSession" in navigator) navigator.mediaSession.playbackState = s; }
 
-  searchInput.addEventListener("keydown", (e) => { if (e.key === "Enter") searchMusic(); });
+  searchInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { suggestionsBox.classList.remove("open"); searchMusic(); }
+  });
+
+  async function fetchYouTubeTracks(query, maxResults = 20) {
+    const apiKey = (apiKeyInput.value || localStorage.getItem(KEYS.API) || "").trim();
+    if (!apiKey || !query) return [];
+    const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=${maxResults}&q=${encodeURIComponent(query)}&key=${encodeURIComponent(apiKey)}`);
+    const data = await res.json();
+    if (data.error) return [];
+    const items = (data.items || []).filter((i) => i.id?.videoId);
+    const ids = items.map((i) => i.id.videoId).join(",");
+    let durations = {};
+    if (ids) {
+      const vRes = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${ids}&key=${encodeURIComponent(apiKey)}`);
+      const vData = await vRes.json();
+      (vData.items || []).forEach((v) => { durations[v.id] = parseIsoDuration(v.contentDetails?.duration); });
+    }
+    return items.map((i) => ({
+      id: i.id.videoId,
+      title: decodeHtml(i.snippet.title),
+      channel: decodeHtml(i.snippet.channelTitle),
+      thumb: i.snippet.thumbnails?.high?.url || i.snippet.thumbnails?.medium?.url || i.snippet.thumbnails?.default?.url || "",
+      duration: durations[i.id.videoId] || 0
+    }));
+  }
 
   async function searchMusic(overrideQuery = null, isAutoSeed = false) {
-    const apiKey = (apiKeyInput.value || localStorage.getItem(KEYS.API) || "").trim();
     const q = (overrideQuery ?? searchInput.value).trim();
-    if (!apiKey || !q) return;
-
+    if (!q) return;
+    suggestionsBox.classList.remove("open");
     if (!isAutoSeed) {
       localStorage.setItem(KEYS.SEARCH_DONE, "1");
+      searchTerms = [q, ...searchTerms.filter((t) => t.toLowerCase() !== q.toLowerCase())].slice(0, 15);
+      saveJSON(KEYS.TERMS, searchTerms);
       switchTab("search");
     }
+    searchTracks = await fetchYouTubeTracks(q, 20);
+    renderSearch();
+  }
 
-    try {
-      const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=20&q=${encodeURIComponent(q)}&key=${encodeURIComponent(apiKey)}`);
-      const data = await res.json();
-      if (data.error) return;
-      const items = (data.items || []).filter((i) => i.id?.videoId);
-      const ids = items.map((i) => i.id.videoId).join(",");
-      let durations = {};
-      if (ids) {
-        const vRes = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${ids}&key=${encodeURIComponent(apiKey)}`);
-        const vData = await vRes.json();
-        (vData.items || []).forEach((v) => { durations[v.id] = parseIsoDuration(v.contentDetails?.duration); });
-      }
-      searchTracks = items.map((i) => ({
-        id: i.id.videoId,
-        title: decodeHtml(i.snippet.title),
-        channel: decodeHtml(i.snippet.channelTitle),
-        thumb: i.snippet.thumbnails?.high?.url || i.snippet.thumbnails?.medium?.url || i.snippet.thumbnails?.default?.url || "",
-        duration: durations[i.id.videoId] || 0
-      }));
-      renderSearch();
-    } catch {}
+  function extractArtistName(track) {
+    const raw = (track.channel || "").replace(/(- Topic|VEVO|Official|Music|TV)/gi, "").trim();
+    if (raw) return raw;
+    return (track.title || "").split("-")[0].trim();
+  }
+
+  async function ensureArtistFallback(track) {
+    const artist = extractArtistName(track);
+    if (!artist) return;
+    if (artist !== lastArtistQuery || artistFallbackIndex >= artistFallbackQueue.length) {
+      lastArtistQuery = artist;
+      const list = await fetchYouTubeTracks(`${artist} şarkıları`, 15);
+      artistFallbackQueue = list.filter((t) => t.id !== track.id);
+      artistFallbackIndex = 0;
+    }
+    updateNextUpBar();
   }
 
   function playSingleTrack(track, fromQueueIdx = -1) {
+    armBackgroundAudioHint();
     currentTrack = { ...track };
     queueIndex = fromQueueIdx;
     durationSec = currentTrack.duration || 0;
@@ -671,10 +657,8 @@
 
     updateMediaSession(currentTrack);
     recordHistory(currentTrack);
-    renderSearch();
-    renderQueue();
-    renderPlaylists();
-    renderHistory();
+    renderSearch(); renderQueue(); renderPlaylists(); renderHistory();
+    ensureArtistFallback(currentTrack);
     updateNextUpBar();
 
     if (player && playerReady) player.loadVideoById(currentTrack.id);
@@ -686,24 +670,29 @@
     queue.splice(insertAt, 0, { ...track });
     if (queueIndex >= insertAt) queueIndex++;
     saveJSON(KEYS.QUEUE, queue);
-    updateNextUpBar();
-    renderQueue();
+    updateNextUpBar(); renderQueue();
   }
 
-  function getNextQueuedTrack() {
-    if (!queue.length) return null;
-    const nextIdx = queueIndex >= 0 ? (queueIndex + 1) % queue.length : 0;
-    return queue[nextIdx] || null;
+  function getNextTrackCandidate() {
+    if (queue.length > 0) {
+      if (queueIndex < 0) return { track: queue[0], queueIdx: 0, fromFallback: false };
+      if (queueIndex + 1 < queue.length) return { track: queue[queueIndex + 1], queueIdx: queueIndex + 1, fromFallback: false };
+    }
+    if (artistFallbackIndex < artistFallbackQueue.length) {
+      return { track: artistFallbackQueue[artistFallbackIndex], queueIdx: -1, fromFallback: true };
+    }
+    return null;
   }
 
   function updateNextUpBar() {
-    const nextTrackItem = getNextQueuedTrack();
-    document.getElementById("nextUpTitle").textContent = nextTrackItem ? nextTrackItem.title : "—";
+    const next = getNextTrackCandidate();
+    document.getElementById("nextUpTitle").textContent = next ? next.track.title : "—";
     document.getElementById("queueCountBadge").textContent = `Sıra: ${queue.length}`;
   }
 
   function togglePlay() {
     if (!player || !playerReady || !currentTrack) return;
+    armBackgroundAudioHint();
     if (isPlaying) player.pauseVideo();
     else player.playVideo();
   }
@@ -714,15 +703,25 @@
     document.getElementById("miniThumb").classList.toggle("playing", isPlaying);
     document.getElementById("fpThumb").classList.toggle("playing", isPlaying);
   }
-  function nextTrack() {
-    if (!queue.length) return;
-    const nextIdx = queueIndex >= 0 ? (queueIndex + 1) % queue.length : 0;
-    playSingleTrack(queue[nextIdx], nextIdx);
+  async function nextTrack() {
+    let next = getNextTrackCandidate();
+    if (!next && currentTrack) {
+      await ensureArtistFallback(currentTrack);
+      next = getNextTrackCandidate();
+    }
+    if (!next) return;
+    if (next.fromFallback) {
+      const t = artistFallbackQueue[artistFallbackIndex++];
+      playSingleTrack(t, -1);
+    } else {
+      playSingleTrack(next.track, next.queueIdx);
+    }
   }
   function prevTrack() {
-    if (!queue.length) return;
-    const prevIdx = queueIndex >= 0 ? (queueIndex - 1 + queue.length) % queue.length : queue.length - 1;
-    playSingleTrack(queue[prevIdx], prevIdx);
+    if (queue.length > 0) {
+      const prevIdx = queueIndex > 0 ? queueIndex - 1 : queue.length - 1;
+      playSingleTrack(queue[prevIdx], prevIdx);
+    }
   }
   function seekBy(delta) {
     if (!player || !playerReady) return;
@@ -760,11 +759,10 @@
   }
   function openPlaylistModal(track) {
     modalTrack = track;
-    const list = document.getElementById("modalPlaylistList");
-    list.innerHTML = "";
+    const list = document.getElementById("modalPlaylistList"); list.innerHTML = "";
     Object.keys(playlists).forEach((name) => {
       const btn = document.createElement("button");
-      btn.className = "ghost"; styleBtn(btn);
+      btn.className = "ghost"; btn.style.padding = "10px 12px"; btn.style.justifyContent = "flex-start";
       btn.textContent = `${name} (${playlists[name].length})`;
       btn.onclick = () => {
         playlists[name].push({ ...modalTrack });
@@ -774,14 +772,12 @@
     });
     document.getElementById("playlistModal").classList.add("open");
   }
-  function styleBtn(b) { b.style.padding = "10px 12px"; b.style.justifyContent = "flex-start"; }
   function closePlaylistModal() { document.getElementById("playlistModal").classList.remove("open"); modalTrack = null; }
   function playActivePlaylist() {
     const items = playlists[activePlaylistName] || [];
     if (!items.length) return;
     queue = items.map((x) => ({ ...x }));
-    saveJSON(KEYS.QUEUE, queue); updateNextUpBar();
-    playSingleTrack(queue[0], 0);
+    saveJSON(KEYS.QUEUE, queue); updateNextUpBar(); playSingleTrack(queue[0], 0);
   }
   function deleteActivePlaylist() {
     const names = Object.keys(playlists);
@@ -805,50 +801,37 @@
     const card = document.createElement("div");
     card.className = "track-card" + (isActive ? " active" : "");
 
-    const main = document.createElement("div");
-    main.className = "track-main";
+    const main = document.createElement("div"); main.className = "track-main";
     main.onclick = opts.onPlay || (() => playSingleTrack(track, -1));
 
-    const thumbWrap = document.createElement("div");
-    thumbWrap.className = "thumb-wrap";
-    const img = document.createElement("img");
-    img.src = track.thumb; img.alt = ""; img.loading = "lazy";
+    const thumbWrap = document.createElement("div"); thumbWrap.className = "thumb-wrap";
+    const img = document.createElement("img"); img.src = track.thumb; img.alt = ""; img.loading = "lazy";
     thumbWrap.appendChild(img);
     if (track.duration) {
-      const b = document.createElement("span");
-      b.className = "dur-badge"; b.textContent = formatTime(track.duration);
+      const b = document.createElement("span"); b.className = "dur-badge"; b.textContent = formatTime(track.duration);
       thumbWrap.appendChild(b);
     }
 
-    const meta = document.createElement("div");
-    meta.className = "track-meta";
+    const meta = document.createElement("div"); meta.className = "track-meta";
     const title = document.createElement("div"); title.className = "track-title"; title.textContent = track.title;
     const sub = document.createElement("div"); sub.className = "track-sub";
     sub.textContent = `${track.channel}${track.duration ? " • " + formatTime(track.duration) : ""}`;
-    meta.append(title, sub);
-    main.append(thumbWrap, meta);
+    meta.append(title, sub); main.append(thumbWrap, meta);
 
     const actions = document.createElement("div"); actions.className = "track-actions";
     if (opts.showQueueBtn !== false) {
-      const qBtn = document.createElement("button");
-      qBtn.className = "btn-sm btn-queue"; qBtn.textContent = "+ Sıra";
-      qBtn.onclick = (e) => { e.stopPropagation(); addNextToQueue(track); };
-      actions.appendChild(qBtn);
+      const qBtn = document.createElement("button"); qBtn.className = "btn-sm btn-queue"; qBtn.textContent = "+ Sıra";
+      qBtn.onclick = (e) => { e.stopPropagation(); addNextToQueue(track); }; actions.appendChild(qBtn);
     }
     if (opts.showPlaylistBtn !== false) {
-      const pBtn = document.createElement("button");
-      pBtn.className = "ghost btn-sm"; pBtn.textContent = "♫"; pBtn.title = "Playliste ekle";
-      pBtn.onclick = (e) => { e.stopPropagation(); openPlaylistModal(track); };
-      actions.appendChild(pBtn);
+      const pBtn = document.createElement("button"); pBtn.className = "ghost btn-sm"; pBtn.textContent = "♫";
+      pBtn.onclick = (e) => { e.stopPropagation(); openPlaylistModal(track); }; actions.appendChild(pBtn);
     }
     if (opts.onDelete) {
-      const dBtn = document.createElement("button");
-      dBtn.className = "danger btn-sm"; dBtn.textContent = "Sil";
-      dBtn.onclick = (e) => { e.stopPropagation(); opts.onDelete(); };
-      actions.appendChild(dBtn);
+      const dBtn = document.createElement("button"); dBtn.className = "danger btn-sm"; dBtn.textContent = "Sil";
+      dBtn.onclick = (e) => { e.stopPropagation(); opts.onDelete(); }; actions.appendChild(dBtn);
     }
-    card.append(main, actions);
-    return card;
+    card.append(main, actions); return card;
   }
 
   function renderSearch() {
@@ -866,8 +849,7 @@
     const names = Object.keys(playlists);
     if (!playlists[activePlaylistName] && names.length) activePlaylistName = names[0];
     names.forEach((name) => {
-      const c = document.createElement("button");
-      c.className = "chip" + (name === activePlaylistName ? " active" : "");
+      const c = document.createElement("button"); c.className = "chip" + (name === activePlaylistName ? " active" : "");
       c.textContent = `${name} (${playlists[name].length})`;
       c.onclick = () => { activePlaylistName = name; localStorage.setItem(KEYS.ACTIVE_PL, name); renderPlaylists(); };
       chips.appendChild(c);
@@ -875,8 +857,7 @@
     const toolbar = document.getElementById("playlistToolbar");
     const box = document.getElementById("playlistTracks"); box.innerHTML = "";
     if (!activePlaylistName || !playlists[activePlaylistName]) { toolbar.style.display = "none"; return; }
-    toolbar.style.display = "flex";
-    document.getElementById("activePlaylistTitle").textContent = activePlaylistName;
+    toolbar.style.display = "flex"; document.getElementById("activePlaylistTitle").textContent = activePlaylistName;
     const items = playlists[activePlaylistName];
     if (!items.length) { box.innerHTML = '<div class="empty">Bu playlist boş.</div>'; return; }
     items.forEach((t, idx) => box.appendChild(makeTrackCard(t, { onPlay: () => playSingleTrack(t, -1), onDelete: () => removeFromPlaylist(activePlaylistName, idx) })));
@@ -896,17 +877,9 @@
   function closeFullPlayer() { document.getElementById("fullPlayer").classList.remove("open"); }
   function toggleVideoBox() { document.getElementById("ytBox").classList.toggle("collapsed"); }
 
-  updatePlayUI();
-  updateNextUpBar();
-  renderSearch();
-  renderQueue();
-  renderPlaylists();
-  renderHistory();
-  syncClearBtn();
-
-  if (savedKey && !localStorage.getItem(KEYS.SEARCH_DONE)) {
-    searchMusic("türkçe pop 40", true);
-  }
+  updatePlayUI(); updateNextUpBar();
+  renderSearch(); renderQueue(); renderPlaylists(); renderHistory();
+  if (savedKey && !localStorage.getItem(KEYS.SEARCH_DONE)) searchMusic("türkçe pop 40", true);
 </script>
 </body>
 </html>
