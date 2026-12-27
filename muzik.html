@@ -43,8 +43,9 @@
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       transition: transform 0.1s ease, background 0.16s ease, border-color 0.16s ease;
     }
-    button:hover { background: var(--surface-3); border-color: rgba(255,255,255,0.16); }
-    button:active { transform: scale(0.96); }
+    button:hover:not(:disabled) { background: var(--surface-3); border-color: rgba(255,255,255,0.16); }
+    button:active:not(:disabled) { transform: scale(0.96); }
+    button:disabled { opacity: 0.4; cursor: default; }
     button.primary {
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       border-color: transparent; color: #fff; font-weight: 700;
@@ -63,7 +64,10 @@
     }
     .wrap { max-width: 960px; margin: 0 auto; }
     .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
+    .brand {
+      display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px;
+      letter-spacing: -0.02em; cursor: pointer; user-select: none;
+    }
     .vinyl-dot {
       width: 30px; height: 30px; border-radius: 50%;
       background: radial-gradient(circle, var(--accent) 0 26%, #111114 29% 62%, var(--accent) 65% 70%, #09090b 73%);
@@ -91,24 +95,12 @@
 
     /* Main */
     main { padding: 14px 16px 212px; }
-    .thin-bar {
-      font-size: 12px; color: var(--muted); background: var(--surface);
-      border: 1px solid var(--border); border-left: 3px solid var(--accent);
-      border-radius: var(--radius-sm); padding: 9px 12px;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    }
-    .top-bar-spacer { margin-bottom: 14px; }
-    .next-up-line { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .next-up-label { color: var(--accent-2); font-weight: 700; margin-right: 6px; }
-    .next-up-title { color: var(--text); font-weight: 500; }
-    .queue-badge { color: var(--accent-2); font-weight: 700; flex-shrink: 0; }
-
     .section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
     .section-head h2 { margin: 0; font-size: 16px; letter-spacing: -0.01em; }
 
     .track-list { display: flex; flex-direction: column; gap: 8px; }
     .track-card {
-      display: flex; align-items: center; gap: 10px; background: var(--surface);
+      display: flex; align-items: center; gap: 8px; background: var(--surface);
       border: 1px solid var(--border); border-radius: var(--radius-md); padding: 8px 10px;
     }
     .track-card.active { border-color: var(--border-strong); background: linear-gradient(90deg, rgba(255, 85, 0, 0.14), var(--surface)); }
@@ -120,9 +112,13 @@
     .track-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .track-card.active .track-title { color: var(--accent-2); }
     .track-sub { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .track-actions { display: flex; gap: 6px; flex-shrink: 0; }
-    .btn-sm { height: 34px; padding: 0 10px; font-size: 12px; font-weight: 600; }
+    .track-actions { display: flex; gap: 5px; flex-shrink: 0; }
+    .btn-sm { height: 32px; padding: 0 9px; font-size: 12px; font-weight: 600; }
+    .btn-move { width: 30px; padding: 0; font-size: 13px; }
     .btn-queue { background: var(--accent-soft); color: #ff9c66; border-color: rgba(255, 85, 0, 0.35); }
+
+    .load-more-wrap { margin-top: 14px; display: flex; justify-content: center; }
+    .load-more-btn { width: 100%; max-width: 320px; height: 42px; font-weight: 700; }
 
     /* Playlists */
     .playlist-create { display: flex; gap: 8px; margin-bottom: 12px; }
@@ -131,7 +127,7 @@
     .chip { height: 34px; padding: 0 14px; border-radius: 999px; font-size: 13px; }
     .chip.active { background: var(--accent); border-color: transparent; color: #fff; font-weight: 700; }
 
-    /* Bottom Stack: Mini Player + Thin Next Bar + Nav */
+    /* Bottom Stack */
     .bottom-stack {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 35;
       background: rgba(9, 9, 11, 0.96); backdrop-filter: blur(18px);
@@ -154,12 +150,16 @@
     .ctrl-btn.primary { width: 42px; height: 42px; }
 
     .bottom-next-wrap { max-width: 960px; margin: 0 auto; padding: 0 12px 6px; }
-    .bottom-next-bar {
-      border-radius: var(--radius-sm);
-      padding: 7px 11px;
-      border-left-width: 2px;
-      font-size: 11.5px;
+    .thin-bar {
+      font-size: 11.5px; color: var(--muted); background: var(--surface);
+      border: 1px solid var(--border); border-left: 2px solid var(--accent);
+      border-radius: var(--radius-sm); padding: 7px 11px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
+    .next-up-line { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .next-up-label { color: var(--accent-2); font-weight: 700; margin-right: 6px; }
+    .next-up-title { color: var(--text); font-weight: 500; }
+    .queue-badge { color: var(--accent-2); font-weight: 700; flex-shrink: 0; }
 
     .nav-inner { max-width: 960px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--border); }
     .nav-btn { background: transparent; border: 0; border-radius: 0; padding: 9px 4px; font-size: 11px; color: var(--muted); flex-direction: column; gap: 3px; }
@@ -214,7 +214,9 @@
 <header>
   <div class="wrap">
     <div class="brand-row">
-      <div class="brand"><span class="vinyl-dot"></span><span>Müzik Kutum</span></div>
+      <div class="brand" onclick="goHomeSearch()" title="Arama sayfasına dön">
+        <span class="vinyl-dot"></span><span>Müzik Kutum</span>
+      </div>
       <div style="display:flex;gap:8px;">
         <button class="ghost btn-sm" onclick="openFullPlayer()">Oynatıcı</button>
         <button class="ghost btn-sm" onclick="toggleApiDrawer()">API</button>
@@ -243,17 +245,12 @@
 </header>
 
 <main class="wrap">
-  <div class="thin-bar top-bar-spacer">
-    <div class="next-up-line">
-      <span class="next-up-label">Sıradaki:</span>
-      <span id="topNextUpTitle" class="next-up-title">—</span>
-    </div>
-    <span id="queueCountBadge" class="queue-badge">Sıra: 0</span>
-  </div>
-
   <section id="tab-search" class="tab-view">
     <div class="section-head"><h2>Arama Sonuçları</h2></div>
     <div id="searchResults" class="track-list"></div>
+    <div class="load-more-wrap">
+      <button id="loadMoreBtn" class="ghost load-more-btn" style="display:none;" onclick="loadMoreSearch()">Daha Fazla Yükle</button>
+    </div>
   </section>
 
   <section id="tab-queue" class="tab-view" style="display:none;">
@@ -318,12 +315,12 @@
   </div>
 
   <div class="bottom-next-wrap">
-    <div class="thin-bar bottom-next-bar">
-      <div class="next-up-line">
+    <div class="thin-bar">
+      <div class="next-up-line" onclick="playNextUpOnTap()" title="Sıradaki şarkıya geç">
         <span class="next-up-label">Sıradaki:</span>
         <span id="bottomNextUpTitle" class="next-up-title">—</span>
       </div>
-      <span id="bottomNextSource" style="color:var(--muted);flex-shrink:0;"></span>
+      <span id="queueCountBadge" class="queue-badge">Sıra: 0</span>
     </div>
   </div>
 
@@ -385,17 +382,18 @@
 </div>
 
 <script>
+  const MIN_DURATION_SEC = 60;  // 1 dakika
   const MAX_DURATION_SEC = 420; // 7 dakika
   const ICON_PLAY = '<svg class="ico ico-fill" style="width:20px;height:20px;" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
   const ICON_PAUSE = '<svg class="ico ico-fill" style="width:20px;height:20px;" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
 
   const KEYS = {
-    API: "mk_yt_api_key_v6",
-    QUEUE: "mk_queue_v6",
-    PLAYLISTS: "mk_playlists_v6",
-    HISTORY: "mk_history_v6",
-    ACTIVE_PL: "mk_active_playlist_v6",
-    SEARCH_DONE: "mk_has_searched_v6"
+    API: "mk_yt_api_key_v7",
+    QUEUE: "mk_queue_v7",
+    PLAYLISTS: "mk_playlists_v7",
+    HISTORY: "mk_history_v7",
+    ACTIVE_PL: "mk_active_playlist_v7",
+    SEARCH_DONE: "mk_has_searched_v7"
   };
 
   let player = null, playerReady = false, pendingVideoId = null;
@@ -403,10 +401,14 @@
   let activeSource = "none"; // "queue" | "search"
   let currentQueueIdx = -1;
   let lastSearchIdx = -1;
-  let userPaused = false;
-  let resizingVideo = false;
+  let userPaused = false, resizingVideo = false;
 
   let searchTracks = [];
+  let currentQuery = "";
+  let nextPageToken = "";
+  let isLoadingMore = false;
+  const seenSearchIds = new Set();
+
   let currentTrack = null;
   let queue = loadJSON(KEYS.QUEUE, []);
   let playlists = loadJSON(KEYS.PLAYLISTS, { "Favorilerim": [] });
@@ -426,12 +428,20 @@
   function syncClearBtn() { document.getElementById("clearSearchBtn").classList.toggle("visible", searchInput.value.length > 0); }
   function clearSearchInput() { searchInput.value = ""; syncClearBtn(); searchInput.focus(); }
 
+  function goHomeSearch() {
+    switchTab("search");
+    if (!searchTracks.length && (apiKeyInput.value || localStorage.getItem(KEYS.API))) {
+      searchMusic("pop", true);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   function saveApiKey() {
     const k = apiKeyInput.value.trim();
     if (!k) return;
     localStorage.setItem(KEYS.API, k);
     document.getElementById("apiDrawer").classList.remove("open");
-    if (!localStorage.getItem(KEYS.SEARCH_DONE)) searchMusic("türkçe pop 40", true);
+    if (!localStorage.getItem(KEYS.SEARCH_DONE)) searchMusic("pop", true);
   }
   function clearApiKey() { localStorage.removeItem(KEYS.API); apiKeyInput.value = ""; }
   function decodeHtml(s) { const t = document.createElement("textarea"); t.innerHTML = s || ""; return t.value; }
@@ -456,7 +466,11 @@
       events: {
         onReady: () => {
           playerReady = true;
-          if (pendingVideoId) { player.loadVideoById(pendingVideoId); pendingVideoId = null; }
+          if (pendingVideoId) {
+            player.loadVideoById(pendingVideoId);
+            player.playVideo();
+            pendingVideoId = null;
+          }
         },
         onStateChange: (e) => {
           if (e.data === YT.PlayerState.PLAYING) {
@@ -514,37 +528,83 @@
 
   searchInput.addEventListener("keydown", (e) => { if (e.key === "Enter") searchMusic(); });
 
-  async function searchMusic(overrideQuery = null, isAutoSeed = false) {
+  async function fetchMusicPage(query, pageToken = "") {
     const apiKey = (apiKeyInput.value || localStorage.getItem(KEYS.API) || "").trim();
-    const q = (overrideQuery ?? searchInput.value).trim();
-    if (!apiKey || !q) return;
-    if (!isAutoSeed) { localStorage.setItem(KEYS.SEARCH_DONE, "1"); switchTab("search"); }
-    try {
-      const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=25&q=${encodeURIComponent(q)}&key=${encodeURIComponent(apiKey)}`);
-      const data = await res.json();
-      if (data.error) return;
-      const items = (data.items || []).filter((i) => i.id?.videoId);
-      const ids = items.map((i) => i.id.videoId).join(",");
-      let durations = {};
-      if (ids) {
-        const vRes = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${ids}&key=${encodeURIComponent(apiKey)}`);
-        const vData = await vRes.json();
-        (vData.items || []).forEach((v) => { durations[v.id] = parseIsoDuration(v.contentDetails?.duration); });
-      }
-      searchTracks = items
-        .map((i) => ({
-          id: i.id.videoId,
-          title: decodeHtml(i.snippet.title),
-          channel: decodeHtml(i.snippet.channelTitle),
-          thumb: i.snippet.thumbnails?.high?.url || i.snippet.thumbnails?.medium?.url || i.snippet.thumbnails?.default?.url || "",
-          duration: durations[i.id.videoId] || 0
-        }))
-        .filter((t) => t.duration > 0 && t.duration <= MAX_DURATION_SEC);
-      lastSearchIdx = -1;
-      renderSearch();
-      updateNextUpBars();
-    } catch {}
+    if (!apiKey || !query) return { tracks: [], nextToken: "" };
+    const tokenParam = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "";
+    const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=25${tokenParam}&q=${encodeURIComponent(query)}&key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.error) return { tracks: [], nextToken: "" };
+
+    const items = (data.items || []).filter((i) => i.id?.videoId);
+    const ids = items.map((i) => i.id.videoId).join(",");
+    let durations = {};
+    if (ids) {
+      const vRes = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${ids}&key=${encodeURIComponent(apiKey)}`);
+      const vData = await vRes.json();
+      (vData.items || []).forEach((v) => { durations[v.id] = parseIsoDuration(v.contentDetails?.duration); });
+    }
+
+    const filtered = items
+      .map((i) => ({
+        id: i.id.videoId,
+        title: decodeHtml(i.snippet.title),
+        channel: decodeHtml(i.snippet.channelTitle),
+        thumb: i.snippet.thumbnails?.high?.url || i.snippet.thumbnails?.medium?.url || i.snippet.thumbnails?.default?.url || "",
+        duration: durations[i.id.videoId] || 0
+      }))
+      .filter((t) => t.duration >= MIN_DURATION_SEC && t.duration <= MAX_DURATION_SEC && !seenSearchIds.has(t.id));
+
+    filtered.forEach((t) => seenSearchIds.add(t.id));
+    return { tracks: filtered, nextToken: data.nextPageToken || "" };
   }
+
+  async function searchMusic(overrideQuery = null, isAutoSeed = false) {
+    const q = (overrideQuery ?? searchInput.value).trim();
+    if (!q) return;
+    if (!isAutoSeed) { localStorage.setItem(KEYS.SEARCH_DONE, "1"); switchTab("search"); }
+    currentQuery = q;
+    nextPageToken = "";
+    seenSearchIds.clear();
+    searchTracks = [];
+    lastSearchIdx = -1;
+    renderSearch();
+
+    const { tracks, nextToken } = await fetchMusicPage(q, "");
+    searchTracks = tracks;
+    nextPageToken = nextToken;
+    renderSearch();
+    updateBottomNextBar();
+  }
+
+  async function loadMoreSearch() {
+    if (!currentQuery || !nextPageToken || isLoadingMore) return;
+    isLoadingMore = true;
+    const btn = document.getElementById("loadMoreBtn");
+    btn.textContent = "Yükleniyor...";
+    btn.disabled = true;
+    try {
+      const { tracks, nextToken } = await fetchMusicPage(currentQuery, nextPageToken);
+      searchTracks = [...searchTracks, ...tracks];
+      nextPageToken = nextToken;
+      renderSearch();
+      updateBottomNextBar();
+    } finally {
+      isLoadingMore = false;
+      btn.disabled = false;
+      btn.textContent = "Daha Fazla Yükle";
+    }
+  }
+
+  // Sınırsız kaydırma (Arama sekmesinde)
+  window.addEventListener("scroll", () => {
+    const searchVisible = document.getElementById("tab-search").style.display !== "none";
+    if (!searchVisible || !nextPageToken || isLoadingMore) return;
+    if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 420) {
+      loadMoreSearch();
+    }
+  }, { passive: true });
 
   function startTrack(track, meta = {}) {
     currentTrack = { ...track };
@@ -565,10 +625,14 @@
     updateMediaSession(currentTrack);
     recordHistory(currentTrack);
     renderSearch(); renderQueue(); renderPlaylists(); renderHistory();
-    updateNextUpBars();
+    updateBottomNextBar();
 
-    if (player && playerReady) player.loadVideoById(currentTrack.id);
-    else pendingVideoId = currentTrack.id;
+    if (player && playerReady) {
+      player.loadVideoById(currentTrack.id);
+      player.playVideo();
+    } else {
+      pendingVideoId = currentTrack.id;
+    }
   }
 
   function playFromSearch(searchIdx) {
@@ -589,38 +653,56 @@
     if (activeSource === "queue" && currentQueueIdx >= insertAt) currentQueueIdx++;
     saveJSON(KEYS.QUEUE, queue);
     renderQueue();
-    updateNextUpBars();
+    updateBottomNextBar();
   }
 
-  function getNextUpInfo() {
+  function moveQueueItem(index, delta) {
+    const target = index + delta;
+    if (index < 0 || index >= queue.length || target < 0 || target >= queue.length) return;
+    const [moved] = queue.splice(index, 1);
+    queue.splice(target, 0, moved);
+    if (activeSource === "queue") {
+      if (currentQueueIdx === index) currentQueueIdx = target;
+      else if (index < currentQueueIdx && target >= currentQueueIdx) currentQueueIdx--;
+      else if (index > currentQueueIdx && target <= currentQueueIdx) currentQueueIdx++;
+    }
+    saveJSON(KEYS.QUEUE, queue);
+    renderQueue();
+    updateBottomNextBar();
+  }
+
+  function getNextCandidate() {
     if (queue.length > 0) {
-      const nextQ = (activeSource === "queue" && currentQueueIdx >= 0) ? queue[(currentQueueIdx + 1) % queue.length] : queue[0];
-      return { title: nextQ.title, tag: "Sıra" };
+      const idx = (activeSource === "queue" && currentQueueIdx >= 0) ? (currentQueueIdx + 1) % queue.length : 0;
+      return { type: "queue", idx, track: queue[idx] };
     }
     if (searchTracks.length > 0) {
-      const nextSIdx = lastSearchIdx >= 0 ? (lastSearchIdx + 1) % searchTracks.length : 0;
-      return { title: searchTracks[nextSIdx].title, tag: "Arama" };
+      const idx = lastSearchIdx >= 0 ? (lastSearchIdx + 1) % searchTracks.length : 0;
+      return { type: "search", idx, track: searchTracks[idx] };
     }
-    return { title: "—", tag: "" };
+    return null;
   }
 
-  function updateNextUpBars() {
-    const info = getNextUpInfo();
-    document.getElementById("topNextUpTitle").textContent = info.title;
-    document.getElementById("bottomNextUpTitle").textContent = info.title;
-    document.getElementById("bottomNextSource").textContent = info.tag;
+  function updateBottomNextBar() {
+    const next = getNextCandidate();
+    document.getElementById("bottomNextUpTitle").textContent = next ? next.track.title : "—";
     document.getElementById("queueCountBadge").textContent = `Sıra: ${queue.length}`;
   }
 
+  function playNextUpOnTap() {
+    const next = getNextCandidate();
+    if (!next) return;
+    if (next.type === "queue") playFromQueue(next.idx);
+    else playFromSearch(next.idx);
+  }
+
   function handleTrackEnded() {
-    // Sıradaki şarkı çalıp bittikçe sıradan otomatik silinsin
     if (activeSource === "queue" && currentQueueIdx >= 0 && currentQueueIdx < queue.length) {
       queue.splice(currentQueueIdx, 1);
       saveJSON(KEYS.QUEUE, queue);
       renderQueue();
       if (queue.length > 0) {
-        const nextIdx = currentQueueIdx % queue.length;
-        playFromQueue(nextIdx);
+        playFromQueue(currentQueueIdx % queue.length);
         return;
       }
       currentQueueIdx = -1;
@@ -630,7 +712,7 @@
   }
 
   function playNextFromSearchAfterLastPlayed() {
-    if (!searchTracks.length) { updateNextUpBars(); return; }
+    if (!searchTracks.length) { updateBottomNextBar(); return; }
     const nextIdx = lastSearchIdx >= 0 ? (lastSearchIdx + 1) % searchTracks.length : 0;
     playFromSearch(nextIdx);
   }
@@ -682,7 +764,7 @@
       const j = Math.floor(Math.random() * (i + 1));
       [queue[i], queue[j]] = [queue[j], queue[i]];
     }
-    currentQueueIdx = -1; saveJSON(KEYS.QUEUE, queue); renderQueue(); updateNextUpBars();
+    currentQueueIdx = -1; saveJSON(KEYS.QUEUE, queue); renderQueue(); updateBottomNextBar();
   }
   function removeQueueItem(i) {
     queue.splice(i, 1);
@@ -690,9 +772,9 @@
       if (i < currentQueueIdx) currentQueueIdx--;
       else if (i === currentQueueIdx) currentQueueIdx = -1;
     }
-    saveJSON(KEYS.QUEUE, queue); renderQueue(); updateNextUpBars();
+    saveJSON(KEYS.QUEUE, queue); renderQueue(); updateBottomNextBar();
   }
-  function clearQueue() { queue = []; currentQueueIdx = -1; saveJSON(KEYS.QUEUE, queue); renderQueue(); updateNextUpBars(); }
+  function clearQueue() { queue = []; currentQueueIdx = -1; saveJSON(KEYS.QUEUE, queue); renderQueue(); updateBottomNextBar(); }
 
   function createPlaylist() {
     const inp = document.getElementById("newPlaylistInput");
@@ -722,7 +804,7 @@
     const items = playlists[activePlaylistName] || [];
     if (!items.length) return;
     queue = items.map((x) => ({ ...x }));
-    saveJSON(KEYS.QUEUE, queue); renderQueue(); updateNextUpBars();
+    saveJSON(KEYS.QUEUE, queue); renderQueue(); updateBottomNextBar();
     playFromQueue(0);
   }
   function deleteActivePlaylist() {
@@ -765,6 +847,16 @@
     meta.append(title, sub); main.append(thumbWrap, meta);
 
     const actions = document.createElement("div"); actions.className = "track-actions";
+    if (opts.queueMove) {
+      const upBtn = document.createElement("button"); upBtn.className = "btn-sm btn-move"; upBtn.textContent = "↑";
+      upBtn.disabled = opts.queueIndex === 0;
+      upBtn.onclick = (e) => { e.stopPropagation(); moveQueueItem(opts.queueIndex, -1); };
+
+      const dnBtn = document.createElement("button"); dnBtn.className = "btn-sm btn-move"; dnBtn.textContent = "↓";
+      dnBtn.disabled = opts.queueIndex === queue.length - 1;
+      dnBtn.onclick = (e) => { e.stopPropagation(); moveQueueItem(opts.queueIndex, 1); };
+      actions.append(upBtn, dnBtn);
+    }
     if (opts.showQueueBtn !== false) {
       const qBtn = document.createElement("button"); qBtn.className = "btn-sm btn-queue"; qBtn.textContent = "+ Sıra";
       qBtn.onclick = (e) => { e.stopPropagation(); addNextToQueue(track); }; actions.appendChild(qBtn);
@@ -782,14 +874,25 @@
 
   function renderSearch() {
     const box = document.getElementById("searchResults"); box.innerHTML = "";
-    if (!searchTracks.length) { box.innerHTML = '<div class="empty">7 dakikadan kısa arama sonuçları burada görünür.</div>'; return; }
+    const moreBtn = document.getElementById("loadMoreBtn");
+    if (!searchTracks.length) {
+      box.innerHTML = '<div class="empty">1–7 dk arası müzik sonuçları burada görünür.</div>';
+      moreBtn.style.display = "none";
+      return;
+    }
     searchTracks.forEach((t, idx) => box.appendChild(makeTrackCard(t, { onPlay: () => playFromSearch(idx) })));
+    moreBtn.style.display = nextPageToken ? "inline-flex" : "none";
   }
+
   function renderQueue() {
     const box = document.getElementById("queueList"); box.innerHTML = "";
     if (!queue.length) { box.innerHTML = '<div class="empty">Sıra boş. "+ Sıra" tuşuyla ekleyebilirsin.</div>'; return; }
-    queue.forEach((t, i) => box.appendChild(makeTrackCard(t, { showQueueBtn: false, onPlay: () => playFromQueue(i), onDelete: () => removeQueueItem(i) })));
+    queue.forEach((t, i) => box.appendChild(makeTrackCard(t, {
+      showQueueBtn: false, queueMove: true, queueIndex: i,
+      onPlay: () => playFromQueue(i), onDelete: () => removeQueueItem(i)
+    })));
   }
+
   function renderPlaylists() {
     const chips = document.getElementById("playlistChips"); chips.innerHTML = "";
     const names = Object.keys(playlists);
@@ -808,6 +911,7 @@
     if (!items.length) { box.innerHTML = '<div class="empty">Bu playlist boş.</div>'; return; }
     items.forEach((t, idx) => box.appendChild(makeTrackCard(t, { onPlay: () => startTrack(t, { source: "search" }), onDelete: () => removeFromPlaylist(activePlaylistName, idx) })));
   }
+
   function renderHistory() {
     const box = document.getElementById("historyList"); box.innerHTML = "";
     if (!history.length) { box.innerHTML = '<div class="empty">Son dinlenen şarkı yok.</div>'; return; }
@@ -824,8 +928,7 @@
   function toggleVideoBox() {
     resizingVideo = true;
     const box = document.getElementById("ytBox");
-    box.classList.remove("expanded");
-    box.classList.toggle("collapsed");
+    box.classList.remove("expanded"); box.classList.toggle("collapsed");
     document.getElementById("ytExitBtn").classList.remove("open");
   }
   function toggleVideoExpand() {
@@ -837,9 +940,9 @@
     document.getElementById("ytExitBtn").classList.toggle("open", willExpand);
   }
 
-  updatePlayUI(); updateNextUpBars();
+  updatePlayUI(); updateBottomNextBar();
   renderSearch(); renderQueue(); renderPlaylists(); renderHistory();
-  if (savedKey && !localStorage.getItem(KEYS.SEARCH_DONE)) searchMusic("türkçe pop 40", true);
+  if (savedKey && !localStorage.getItem(KEYS.SEARCH_DONE)) searchMusic("pop", true);
 </script>
 </body>
 </html>
