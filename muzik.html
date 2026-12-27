@@ -47,7 +47,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: transform 0.1s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      transition: transform 0.1s ease, background 0.16s ease, border-color 0.16s ease;
     }
     button:hover { background: var(--surface-3); border-color: rgba(255,255,255,0.16); }
     button:active { transform: scale(0.96); }
@@ -58,7 +58,6 @@
       font-weight: 700;
       box-shadow: 0 8px 22px rgba(255, 85, 0, 0.28);
     }
-    button.primary:hover { filter: brightness(1.06); }
     button.ghost { background: rgba(255,255,255,0.02); }
     button.danger {
       background: rgba(239, 68, 68, 0.12);
@@ -73,7 +72,7 @@
       position: sticky;
       top: 0;
       z-index: 30;
-      background: rgba(9, 9, 11, 0.84);
+      background: rgba(9, 9, 11, 0.86);
       backdrop-filter: blur(18px);
       border-bottom: 1px solid var(--border);
       padding: 12px 16px;
@@ -92,18 +91,34 @@
       background: radial-gradient(circle, var(--accent) 0 26%, #111114 29% 62%, var(--accent) 65% 70%, #09090b 73%);
       box-shadow: 0 0 18px rgba(255, 85, 0, 0.35);
     }
-    .search-row { display: flex; gap: 8px; }
+    .search-row { display: flex; gap: 8px; align-items: center; }
+    .search-box { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
     input[type="text"], input[type="password"] {
+      width: 100%;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 11px 14px;
+      padding: 11px 38px 11px 14px;
       font-size: 14px;
       outline: none;
     }
+    input[type="password"] { padding-right: 14px; }
     input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-    #searchInput { flex: 1; min-width: 0; }
-    .search-row button { padding: 0 18px; height: 42px; }
+    .clear-search-btn {
+      position: absolute;
+      right: 6px;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 0;
+      color: var(--muted);
+      display: none;
+    }
+    .clear-search-btn.visible { display: inline-flex; }
+    .clear-search-btn:hover { color: var(--text); background: rgba(255, 85, 0, 0.25); }
+    .search-row button.primary { padding: 0 18px; height: 42px; flex-shrink: 0; }
 
     .api-drawer { margin-top: 10px; display: none; gap: 8px; flex-wrap: wrap; }
     .api-drawer.open { display: flex; }
@@ -111,7 +126,7 @@
 
     /* Main */
     main { padding: 14px 16px 176px; }
-    .status-bar {
+    .next-up-bar {
       font-size: 12px;
       color: var(--muted);
       background: var(--surface);
@@ -125,6 +140,16 @@
       justify-content: space-between;
       gap: 10px;
     }
+    .next-up-line {
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .next-up-label { color: var(--accent-2); font-weight: 700; margin-right: 6px; }
+    .next-up-title { color: var(--text); font-weight: 500; }
+    .queue-badge { color: var(--accent-2); font-weight: 700; flex-shrink: 0; }
+
     .section-head {
       display: flex; align-items: center; justify-content: space-between;
       gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
@@ -167,7 +192,7 @@
 
     /* Playlists */
     .playlist-create { display: flex; gap: 8px; margin-bottom: 12px; }
-    .playlist-create input { flex: 1; min-width: 0; }
+    .playlist-create input { flex: 1; min-width: 0; padding-right: 14px; }
     .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
     .chip { height: 34px; padding: 0 14px; border-radius: 999px; font-size: 13px; }
     .chip.active { background: var(--accent); border-color: transparent; color: #fff; font-weight: 700; }
@@ -279,7 +304,12 @@
     </div>
 
     <div class="search-row">
-      <input type="text" id="searchInput" placeholder="Şarkı, sanatçı veya albüm ara..." />
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Şarkı, sanatçı veya albüm ara..." oninput="syncClearBtn()" />
+        <button id="clearSearchBtn" class="clear-search-btn" type="button" onclick="clearSearchInput()" title="Temizle" aria-label="Temizle">
+          <svg class="ico" style="width:14px;height:14px;" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
       <button class="primary" onclick="searchMusic()">
         <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
         Ara
@@ -295,9 +325,12 @@
 </header>
 
 <main class="wrap">
-  <div class="status-bar">
-    <span id="statusText">Hazır. Şarkıya tek dokunarak çalabilirsin.</span>
-    <span id="queueCountBadge" style="color:var(--accent-2);font-weight:700;">Sıra: 0</span>
+  <div class="next-up-bar">
+    <div class="next-up-line">
+      <span class="next-up-label">Sıradaki:</span>
+      <span id="nextUpTitle" class="next-up-title">—</span>
+    </div>
+    <span id="queueCountBadge" class="queue-badge">Sıra: 0</span>
   </div>
 
   <section id="tab-search" class="tab-view">
@@ -452,15 +485,16 @@
   const ICON_PAUSE = '<svg class="ico ico-fill" style="width:20px;height:20px;" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
 
   const KEYS = {
-    API: "mk_yt_api_key_v3",
-    QUEUE: "mk_queue_v3",
-    PLAYLISTS: "mk_playlists_v3",
-    HISTORY: "mk_history_v3",
-    ACTIVE_PL: "mk_active_playlist_v3"
+    API: "mk_yt_api_key_v4",
+    QUEUE: "mk_queue_v4",
+    PLAYLISTS: "mk_playlists_v4",
+    HISTORY: "mk_history_v4",
+    ACTIVE_PL: "mk_active_playlist_v4",
+    SEARCH_DONE: "mk_has_searched_v4"
   };
 
   let player = null, playerReady = false, pendingVideoId = null;
-  let isPlaying = false, userPaused = false, isSeeking = false;
+  let isPlaying = false, isSeeking = false;
   let durationSec = 0, currentTimeSec = 0;
 
   let searchTracks = [];
@@ -473,22 +507,38 @@
   let modalTrack = null;
 
   const apiKeyInput = document.getElementById("apiKeyInput");
+  const searchInput = document.getElementById("searchInput");
   const savedKey = localStorage.getItem(KEYS.API);
   if (savedKey) apiKeyInput.value = savedKey;
   else document.getElementById("apiDrawer").classList.add("open");
 
   function loadJSON(k, f) { try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch { return f; } }
   function saveJSON(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
-  function setStatus(m) { document.getElementById("statusText").textContent = m; }
   function toggleApiDrawer() { document.getElementById("apiDrawer").classList.toggle("open"); }
+
+  function syncClearBtn() {
+    document.getElementById("clearSearchBtn").classList.toggle("visible", searchInput.value.length > 0);
+  }
+  function clearSearchInput() {
+    searchInput.value = "";
+    syncClearBtn();
+    searchInput.focus();
+  }
+
   function saveApiKey() {
     const k = apiKeyInput.value.trim();
-    if (!k) return setStatus("Geçerli bir API anahtarı gir.");
+    if (!k) return;
     localStorage.setItem(KEYS.API, k);
     document.getElementById("apiDrawer").classList.remove("open");
-    setStatus("API anahtarı kaydedildi.");
+    if (!localStorage.getItem(KEYS.SEARCH_DONE)) {
+      searchMusic("türkçe pop 40", true);
+    }
   }
-  function clearApiKey() { localStorage.removeItem(KEYS.API); apiKeyInput.value = ""; setStatus("API anahtarı temizlendi."); }
+  function clearApiKey() {
+    localStorage.removeItem(KEYS.API);
+    apiKeyInput.value = "";
+  }
+
   function decodeHtml(s) { const t = document.createElement("textarea"); t.innerHTML = s || ""; return t.value; }
   function formatTime(sec) {
     sec = Math.max(0, Math.floor(sec || 0));
@@ -515,7 +565,7 @@
         },
         onStateChange: (e) => {
           if (e.data === YT.PlayerState.PLAYING) {
-            isPlaying = true; userPaused = false;
+            isPlaying = true;
             durationSec = player.getDuration() || durationSec;
             updatePlayUI();
             updateMediaSessionState("playing");
@@ -527,8 +577,7 @@
             nextTrack();
           }
         },
-        onError: (e) => {
-          setStatus(`Oynatma hatası (${e.data}), sıradakine geçiliyor...`);
+        onError: () => {
           setTimeout(nextTrack, 1200);
         }
       }
@@ -557,21 +606,14 @@
     }
   }, 600);
 
-  // Ekran açıldığında/dönüldüğünde kullanıcı duraklatmadıysa devam etmeyi dene
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && currentTrack && !userPaused && playerReady && !isPlaying) {
-      player.playVideo();
-    }
-  });
-
   function updateMediaSession(track) {
     if (!("mediaSession" in navigator) || !track) return;
     navigator.mediaSession.metadata = new MediaMetadata({
       title: track.title, artist: track.channel, album: "Müzik Kutum",
       artwork: track.thumb ? [{ src: track.thumb, sizes: "480x360", type: "image/jpeg" }] : []
     });
-    navigator.mediaSession.setActionHandler("play", () => { userPaused = false; player?.playVideo(); });
-    navigator.mediaSession.setActionHandler("pause", () => { userPaused = true; player?.pauseVideo(); });
+    navigator.mediaSession.setActionHandler("play", () => player?.playVideo());
+    navigator.mediaSession.setActionHandler("pause", () => player?.pauseVideo());
     navigator.mediaSession.setActionHandler("previoustrack", prevTrack);
     navigator.mediaSession.setActionHandler("nexttrack", nextTrack);
     navigator.mediaSession.setActionHandler("seekbackward", (d) => seekBy(-(d.seekOffset || 10)));
@@ -579,19 +621,22 @@
   }
   function updateMediaSessionState(s) { if ("mediaSession" in navigator) navigator.mediaSession.playbackState = s; }
 
-  document.getElementById("searchInput").addEventListener("keydown", (e) => { if (e.key === "Enter") searchMusic(); });
+  searchInput.addEventListener("keydown", (e) => { if (e.key === "Enter") searchMusic(); });
 
-  async function searchMusic() {
+  async function searchMusic(overrideQuery = null, isAutoSeed = false) {
     const apiKey = (apiKeyInput.value || localStorage.getItem(KEYS.API) || "").trim();
-    const q = document.getElementById("searchInput").value.trim();
-    if (!apiKey) return setStatus("Önce API menüsünden anahtarını girip Kaydet.");
-    if (!q) return setStatus("Arama kelimesi yaz.");
-    switchTab("search");
-    setStatus("Aranıyor...");
+    const q = (overrideQuery ?? searchInput.value).trim();
+    if (!apiKey || !q) return;
+
+    if (!isAutoSeed) {
+      localStorage.setItem(KEYS.SEARCH_DONE, "1");
+      switchTab("search");
+    }
+
     try {
       const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=20&q=${encodeURIComponent(q)}&key=${encodeURIComponent(apiKey)}`);
       const data = await res.json();
-      if (data.error) return setStatus("API Hatası: " + data.error.message);
+      if (data.error) return;
       const items = (data.items || []).filter((i) => i.id?.videoId);
       const ids = items.map((i) => i.id.videoId).join(",");
       let durations = {};
@@ -608,15 +653,12 @@
         duration: durations[i.id.videoId] || 0
       }));
       renderSearch();
-      setStatus(`${searchTracks.length} sonuç bulundu.`);
-    } catch (err) { setStatus("Bağlantı hatası: " + err.message); }
+    } catch {}
   }
 
-  // Tek dokunuşta doğrudan çal (sıraya eklemez)
   function playSingleTrack(track, fromQueueIdx = -1) {
     currentTrack = { ...track };
     queueIndex = fromQueueIdx;
-    userPaused = false;
     durationSec = currentTrack.duration || 0;
     currentTimeSec = 0;
 
@@ -633,28 +675,37 @@
     renderQueue();
     renderPlaylists();
     renderHistory();
+    updateNextUpBar();
 
     if (player && playerReady) player.loadVideoById(currentTrack.id);
     else pendingVideoId = currentTrack.id;
-
-    setStatus(`Çalıyor (${formatTime(currentTrack.duration)}): ${currentTrack.title}`);
   }
 
-  // Sadece "+ Sıra" tuşuna basılınca sıraya (aktif sıranın arkasına) ekler
   function addNextToQueue(track) {
     const insertAt = queueIndex >= 0 ? Math.min(queueIndex + 1, queue.length) : queue.length;
     queue.splice(insertAt, 0, { ...track });
     if (queueIndex >= insertAt) queueIndex++;
     saveJSON(KEYS.QUEUE, queue);
-    updateQueueBadge();
+    updateNextUpBar();
     renderQueue();
-    setStatus(`Sonraki sıraya eklendi: ${track.title}`);
+  }
+
+  function getNextQueuedTrack() {
+    if (!queue.length) return null;
+    const nextIdx = queueIndex >= 0 ? (queueIndex + 1) % queue.length : 0;
+    return queue[nextIdx] || null;
+  }
+
+  function updateNextUpBar() {
+    const nextTrackItem = getNextQueuedTrack();
+    document.getElementById("nextUpTitle").textContent = nextTrackItem ? nextTrackItem.title : "—";
+    document.getElementById("queueCountBadge").textContent = `Sıra: ${queue.length}`;
   }
 
   function togglePlay() {
     if (!player || !playerReady || !currentTrack) return;
-    if (isPlaying) { userPaused = true; player.pauseVideo(); }
-    else { userPaused = false; player.playVideo(); }
+    if (isPlaying) player.pauseVideo();
+    else player.playVideo();
   }
   function updatePlayUI() {
     const icon = isPlaying ? ICON_PAUSE : ICON_PLAY;
@@ -688,16 +739,15 @@
       [queue[i], queue[j]] = [queue[j], queue[i]];
     }
     queueIndex = currentTrack ? queue.findIndex((x) => x.id === currentTrack.id) : -1;
-    saveJSON(KEYS.QUEUE, queue); renderQueue();
+    saveJSON(KEYS.QUEUE, queue); updateNextUpBar(); renderQueue();
   }
   function removeQueueItem(i) {
     queue.splice(i, 1);
     if (i < queueIndex) queueIndex--;
     else if (i === queueIndex) queueIndex = -1;
-    saveJSON(KEYS.QUEUE, queue); updateQueueBadge(); renderQueue();
+    saveJSON(KEYS.QUEUE, queue); updateNextUpBar(); renderQueue();
   }
-  function clearQueue() { queue = []; queueIndex = -1; saveJSON(KEYS.QUEUE, queue); updateQueueBadge(); renderQueue(); }
-  function updateQueueBadge() { document.getElementById("queueCountBadge").textContent = `Sıra: ${queue.length}`; }
+  function clearQueue() { queue = []; queueIndex = -1; saveJSON(KEYS.QUEUE, queue); updateNextUpBar(); renderQueue(); }
 
   function createPlaylist() {
     const inp = document.getElementById("newPlaylistInput");
@@ -719,7 +769,6 @@
       btn.onclick = () => {
         playlists[name].push({ ...modalTrack });
         saveJSON(KEYS.PLAYLISTS, playlists); closePlaylistModal(); renderPlaylists();
-        setStatus(`"${modalTrack.title}" -> ${name} playlistine eklendi.`);
       };
       list.appendChild(btn);
     });
@@ -731,12 +780,12 @@
     const items = playlists[activePlaylistName] || [];
     if (!items.length) return;
     queue = items.map((x) => ({ ...x }));
-    saveJSON(KEYS.QUEUE, queue); updateQueueBadge();
+    saveJSON(KEYS.QUEUE, queue); updateNextUpBar();
     playSingleTrack(queue[0], 0);
   }
   function deleteActivePlaylist() {
     const names = Object.keys(playlists);
-    if (names.length <= 1) return setStatus("En az bir playlist kalmalı.");
+    if (names.length <= 1) return;
     delete playlists[activePlaylistName];
     activePlaylistName = Object.keys(playlists)[0];
     localStorage.setItem(KEYS.ACTIVE_PL, activePlaylistName);
@@ -848,11 +897,16 @@
   function toggleVideoBox() { document.getElementById("ytBox").classList.toggle("collapsed"); }
 
   updatePlayUI();
-  updateQueueBadge();
+  updateNextUpBar();
   renderSearch();
   renderQueue();
   renderPlaylists();
   renderHistory();
+  syncClearBtn();
+
+  if (savedKey && !localStorage.getItem(KEYS.SEARCH_DONE)) {
+    searchMusic("türkçe pop 40", true);
+  }
 </script>
 </body>
 </html>
