@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Müzik Kutum</title>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --panel: #141414;
+      --panel-hover: #1f1f1f;
+      --border: #2a2a2a;
+      --text: #f5f5f5;
+      --muted: #a3a3a3;
+      --accent: #ff6a00;
+      --accent-hover: #ff8533;
+      --accent-text: #0a0a0a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 110px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(10, 10, 10, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+    }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+    .top-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    h1 {
+      font-size: 18px;
+      margin: 0 10px 0 0;
+      white-space: nowrap;
+      color: var(--accent);
+      letter-spacing: 0.3px;
+    }
+    input[type="text"], input[type="password"] {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input[type="text"]:focus, input[type="password"]:focus {
+      border-color: var(--accent);
+    }
+    #searchInput { flex: 1; min-width: 200px; }
+    .key-bar {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    #apiKeyInput {
+      flex: 1;
+      min-width: 220px;
+      padding: 7px 12px;
+      font-size: 12px;
+    }
+    button {
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.05s;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:active { transform: scale(0.98); }
+    button.secondary {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+    button.secondary:hover {
+      background: var(--panel-hover);
+      border-color: var(--accent);
+    }
+    .key-bar button {
+      padding: 7px 12px;
+      font-size: 12px;
+    }
+    main {
+      padding: 20px;
+    }
+    #status {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 14px;
+      padding: 8px 12px;
+      background: var(--panel);
+      border-left: 3px solid var(--accent);
+      border-radius: 4px;
+    }
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .track {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .track:hover {
+      background: var(--panel-hover);
+      border-color: #444;
+    }
+    .track.active {
+      border-color: var(--accent);
+      background: #1a120a;
+    }
+    .track img {
+      width: 68px;
+      height: 51px;
+      object-fit: cover;
+      border-radius: 6px;
+      flex-shrink: 0;
+      background: #000;
+    }
+    .track-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .track-title {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .track.active .track-title {
+      color: var(--accent);
+    }
+    .track-channel {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    /* Alt Oynatıcı Barı */
+    .player-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #0e0e0e;
+      border-top: 1px solid var(--border);
+      padding: 12px 20px;
+      z-index: 20;
+    }
+    .player-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .now-playing {
+      flex: 1;
+      min-width: 180px;
+    }
+    #nowTitle {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #nowChannel {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .controls button {
+      padding: 8px 14px;
+      font-size: 15px;
+    }
+    /* YouTube IFrame: Köşede küçük veya gizli */
+    #ytContainer {
+      position: fixed;
+      bottom: 84px;
+      right: 16px;
+      width: 280px;
+      height: 158px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--accent);
+      background: #000;
+      z-index: 15;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+    }
+    #ytContainer.hidden {
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="top-bar">
+      <h1>Müzik Kutum</h1>
+      <input type="text" id="searchInput" placeholder="Şarkı, sanatçı veya albüm ara..." />
+      <button onclick="searchMusic()">Ara</button>
+      <button class="secondary" onclick="toggleVideo()" title="Videoyu Göster / Gizle">Video</button>
+    </div>
+    <div class="key-bar">
+      <input type="password" id="apiKeyInput" placeholder="YouTube Data API v3 Anahtarı (yalnızca bu tarayıcıda saklanır)" />
+      <button class="secondary" onclick="saveApiKey()">Kaydet</button>
+      <button class="secondary" onclick="clearApiKey()">Temizle</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="status">Başlamak için üstteki alana API anahtarını girip Kaydet'e bas.</div>
+  <div id="results" class="list"></div>
+</main>
+
+<!-- YouTube Resmi Oynatıcı -->
+<div id="ytContainer" class="hidden">
+  <div id="player"></div>
+</div>
+
+<div class="player-bar">
+  <div class="player-inner">
+    <div class="now-playing">
+      <div id="nowTitle">Çalan şarkı yok</div>
+      <div id="nowChannel">—</div>
+    </div>
+    <div class="controls">
+      <button class="secondary" onclick="prevTrack()" title="Önceki">⏮</button>
+      <button id="playPauseBtn" onclick="togglePlay()" title="Oynat / Duraklat">▶</button>
+      <button class="secondary" onclick="nextTrack()" title="Sonraki">⏭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = "muzik_kutum_yt_api_key";
+  let player = null;
+  let playerReady = false;
+  let pendingVideoId = null;
+  let tracks = [];
+  let currentIndex = -1;
+  let isPlaying = false;
+
+  const apiKeyInput = document.getElementById("apiKeyInput");
+
+  // Kayıtlı anahtarı yükle
+  (function initApiKey() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      apiKeyInput.value = saved;
+      setStatus("API anahtarı yüklendi. Şarkı arayabilirsin.");
+    }
+  })();
+
+  function getApiKey() {
+    return (apiKeyInput.value || localStorage.getItem(STORAGE_KEY) || "").trim();
+  }
+
+  function saveApiKey() {
+    const key = apiKeyInput.value.trim();
+    if (!key) {
+      setStatus("Kaydedilecek bir API anahtarı gir.");
+      return;
+    }
+    localStorage.setItem(STORAGE_KEY, key);
+    setStatus("API anahtarı bu tarayıcıya kaydedildi.");
+  }
+
+  function clearApiKey() {
+    localStorage.removeItem(STORAGE_KEY);
+    apiKeyInput.value = "";
+    setStatus("API anahtarı temizlendi.");
+  }
+
+  // YouTube IFrame API'yi dinamik yükle
+  const tag = document.createElement("script");
+  tag.src = "https://www.youtube.com/iframe_api";
+  document.head.appendChild(tag);
+
+  function setStatus(msg) {
+    document.getElementById("status").textContent = msg;
+  }
+
+  document.getElementById("searchInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") searchMusic();
+  });
+
+  function onYouTubeIframeAPIReady() {
+    player = new YT.Player("player", {
+      height: "158",
+      width: "280",
+      videoId: "",
+      playerVars: {
+        autoplay: 1,
+        controls: 1,
+        modestbranding: 1,
+        rel: 0,
+        playsinline: 1
+      },
+      events: {
+        onReady: () => {
+          playerReady = true;
+          if (pendingVideoId) {
+            player.loadVideoById(pendingVideoId);
+            pendingVideoId = null;
+          }
+        },
+        onStateChange: (e) => {
+          if (e.data === YT.PlayerState.PLAYING) {
+            isPlaying = true;
+            document.getElementById("playPauseBtn").textContent = "⏸";
+          } else if (e.data === YT.PlayerState.PAUSED) {
+            isPlaying = false;
+            document.getElementById("playPauseBtn").textContent = "▶";
+          } else if (e.data === YT.PlayerState.ENDED) {
+            nextTrack();
+          }
+        },
+        onError: (e) => {
+          if (e.data === 101 || e.data === 150) {
+            setStatus("Bu video dış sitelerde oynatılamıyor, sıradakine geçiliyor...");
+            setTimeout(nextTrack, 1200);
+          } else {
+            setStatus("Oynatma hatası (Kod: " + e.data + ").");
+          }
+        }
+      }
+    });
+  }
+
+  function decodeHtml(str) {
+    const txt = document.createElement("textarea");
+    txt.innerHTML = str;
+    return txt.value;
+  }
+
+  async function searchMusic() {
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      setStatus("Önce YouTube Data API v3 anahtarını girip Kaydet'e bas.");
+      return;
+    }
+
+    const query = document.getElementById("searchInput").value.trim();
+    if (!query) {
+      setStatus("Lütfen bir arama kelimesi yaz.");
+      return;
+    }
+
+    setStatus("Aranıyor...");
+    const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=20&q=${encodeURIComponent(query)}&key=${encodeURIComponent(apiKey)}`;
+
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+
+      if (data.error) {
+        setStatus("API Hatası: " + data.error.message);
+        return;
+      }
+
+      tracks = (data.items || [])
+        .filter((item) => item.id && item.id.videoId)
+        .map((item) => ({
+          id: item.id.videoId,
+          title: decodeHtml(item.snippet.title || "Başlıksız"),
+          channel: decodeHtml(item.snippet.channelTitle || ""),
+          thumb: (item.snippet.thumbnails && (item.snippet.thumbnails.medium || item.snippet.thumbnails.default))?.url || ""
+        }));
+
+      renderTracks();
+      if (tracks.length === 0) {
+        setStatus("Sonuç bulunamadı.");
+      } else {
+        setStatus(`${tracks.length} sonuç bulundu. Çalmak için bir şarkıya tıkla.`);
+      }
+    } catch (err) {
+      setStatus("Bağlantı hatası: " + err.message);
+    }
+  }
+
+  function renderTracks() {
+    const container = document.getElementById("results");
+    container.innerHTML = "";
+    tracks.forEach((t, i) => {
+      const div = document.createElement("div");
+      div.className = "track" + (i === currentIndex ? " active" : "");
+      div.onclick = () => playTrack(i);
+
+      const img = document.createElement("img");
+      img.src = t.thumb;
+      img.alt = "";
+      img.loading = "lazy";
+
+      const info = document.createElement("div");
+      info.className = "track-info";
+
+      const title = document.createElement("div");
+      title.className = "track-title";
+      title.textContent = t.title;
+
+      const channel = document.createElement("div");
+      channel.className = "track-channel";
+      channel.textContent = t.channel;
+
+      info.appendChild(title);
+      info.appendChild(channel);
+      div.appendChild(img);
+      div.appendChild(info);
+      container.appendChild(div);
+    });
+  }
+
+  function playTrack(index) {
+    if (index < 0 || index >= tracks.length) return;
+    currentIndex = index;
+    const t = tracks[index];
+
+    document.getElementById("nowTitle").textContent = t.title;
+    document.getElementById("nowChannel").textContent = t.channel;
+    renderTracks();
+
+    if (player && playerReady) {
+      player.loadVideoById(t.id);
+      setStatus("Çalıyor: " + t.title);
+    } else {
+      pendingVideoId = t.id;
+      setStatus("Oynatıcı hazırlanıyor...");
+    }
+  }
+
+  function togglePlay() {
+    if (!player || !playerReady || currentIndex === -1) return;
+    if (isPlaying) player.pauseVideo();
+    else player.playVideo();
+  }
+
+  function nextTrack() {
+    if (tracks.length === 0) return;
+    playTrack((currentIndex + 1) % tracks.length);
+  }
+
+  function prevTrack() {
+    if (tracks.length === 0) return;
+    playTrack((currentIndex - 1 + tracks.length) % tracks.length);
+  }
+
+  function toggleVideo() {
+    document.getElementById("ytContainer").classList.toggle("hidden");
+  }
+</script>
+</body>
+</html>
